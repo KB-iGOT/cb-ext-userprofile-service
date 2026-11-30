@@ -8,6 +8,9 @@ import com.igot.cb.util.ProjectUtil;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -16,6 +19,7 @@ import org.springframework.http.HttpStatus;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -162,147 +166,51 @@ class CampaignServiceImplTest {
         verifyNoInteractions(kafkaEventPublisher);
     }
 
-    @Test
-    void testCreateLead_MissingCampaignId_ReturnsBadRequest() {
-        validPayload.remove("campaignId");
+    @ParameterizedTest(name = "missing {0}")
+    @MethodSource("missingMandatoryFieldProvider")
+    void testCreateLead_MissingMandatoryField_ReturnsBadRequest(String fieldKey, String expectedErrMsg) {
+        validPayload.remove(fieldKey);
         ApiResponse response = campaignService.createLead(validPayload);
 
         assertNotNull(response);
         assertEquals(HttpStatus.BAD_REQUEST, response.getResponseCode());
-        assertEquals("campaignId cannot be null or empty", response.getParams().getErrMsg());
+        assertEquals(expectedErrMsg, response.getParams().getErrMsg());
         verifyNoInteractions(kafkaEventPublisher);
     }
 
-    @Test
-    void testCreateLead_InvalidCampaignId_ReturnsBadRequest() {
-        validPayload.put("campaignId", "Other Campaign");
+    private static Stream<Arguments> missingMandatoryFieldProvider() {
+        return Stream.of(
+                Arguments.of("campaignId", "campaignId cannot be null or empty"),
+                Arguments.of("phone", "phone cannot be null or empty"),
+                Arguments.of("name", "name cannot be null or empty"),
+                Arguments.of("consent", "consent cannot be null"),
+                Arguments.of("consentVersion", "consentVersion cannot be null or empty"),
+                Arguments.of("source", "source cannot be null or empty")
+        );
+    }
+
+    @ParameterizedTest(name = "{index}: invalid {0}={1}")
+    @MethodSource("invalidFieldValueProvider")
+    void testCreateLead_InvalidFieldValue_ReturnsBadRequest(String fieldKey, Object invalidValue, String expectedErrMsg) {
+        validPayload.put(fieldKey, invalidValue);
         ApiResponse response = campaignService.createLead(validPayload);
 
         assertNotNull(response);
         assertEquals(HttpStatus.BAD_REQUEST, response.getResponseCode());
-        assertEquals("Invalid campaignid. Only 'Seva Bhav' is accepted", response.getParams().getErrMsg());
+        assertEquals(expectedErrMsg, response.getParams().getErrMsg());
         verifyNoInteractions(kafkaEventPublisher);
     }
 
-    @Test
-    void testCreateLead_InvalidEmailPattern_ReturnsBadRequest() {
-        validPayload.put("email", "invalid-email-format");
-        ApiResponse response = campaignService.createLead(validPayload);
-
-        assertNotNull(response);
-        assertEquals(HttpStatus.BAD_REQUEST, response.getResponseCode());
-        assertEquals("Invalid email pattern", response.getParams().getErrMsg());
-        verifyNoInteractions(kafkaEventPublisher);
-    }
-
-    @Test
-    void testCreateLead_MissingPhone_ReturnsBadRequest() {
-        validPayload.remove("phone");
-        ApiResponse response = campaignService.createLead(validPayload);
-
-        assertNotNull(response);
-        assertEquals(HttpStatus.BAD_REQUEST, response.getResponseCode());
-        assertEquals("phone cannot be null or empty", response.getParams().getErrMsg());
-        verifyNoInteractions(kafkaEventPublisher);
-    }
-
-    @Test
-    void testCreateLead_InvalidPhone_FewerThan10Digits() {
-        validPayload.put("phone", "12345");
-        ApiResponse response = campaignService.createLead(validPayload);
-
-        assertNotNull(response);
-        assertEquals(HttpStatus.BAD_REQUEST, response.getResponseCode());
-        assertEquals("Invalid mobile number. It must be a 10-digit number", response.getParams().getErrMsg());
-        verifyNoInteractions(kafkaEventPublisher);
-    }
-
-    @Test
-    void testCreateLead_InvalidPhone_MoreThan10Digits() {
-        validPayload.put("phone", "123456789012");
-        ApiResponse response = campaignService.createLead(validPayload);
-
-        assertNotNull(response);
-        assertEquals(HttpStatus.BAD_REQUEST, response.getResponseCode());
-        assertEquals("Invalid mobile number. It must be a 10-digit number", response.getParams().getErrMsg());
-        verifyNoInteractions(kafkaEventPublisher);
-    }
-
-    @Test
-    void testCreateLead_InvalidPhone_NonNumeric() {
-        validPayload.put("phone", "98765abcde");
-        ApiResponse response = campaignService.createLead(validPayload);
-
-        assertNotNull(response);
-        assertEquals(HttpStatus.BAD_REQUEST, response.getResponseCode());
-        assertEquals("Invalid mobile number. It must be a 10-digit number", response.getParams().getErrMsg());
-        verifyNoInteractions(kafkaEventPublisher);
-    }
-
-    @Test
-    void testCreateLead_MissingName_ReturnsBadRequest() {
-        validPayload.remove("name");
-        ApiResponse response = campaignService.createLead(validPayload);
-
-        assertNotNull(response);
-        assertEquals(HttpStatus.BAD_REQUEST, response.getResponseCode());
-        assertEquals("name cannot be null or empty", response.getParams().getErrMsg());
-        verifyNoInteractions(kafkaEventPublisher);
-    }
-
-    @Test
-    void testCreateLead_MissingConsent_ReturnsBadRequest() {
-        validPayload.remove("consent");
-        ApiResponse response = campaignService.createLead(validPayload);
-
-        assertNotNull(response);
-        assertEquals(HttpStatus.BAD_REQUEST, response.getResponseCode());
-        assertEquals("consent cannot be null", response.getParams().getErrMsg());
-        verifyNoInteractions(kafkaEventPublisher);
-    }
-
-    @Test
-    void testCreateLead_InvalidConsent_ReturnsBadRequest() {
-        validPayload.put("consent", "not-a-boolean");
-        ApiResponse response = campaignService.createLead(validPayload);
-
-        assertNotNull(response);
-        assertEquals(HttpStatus.BAD_REQUEST, response.getResponseCode());
-        assertEquals("consent must be a boolean value", response.getParams().getErrMsg());
-        verifyNoInteractions(kafkaEventPublisher);
-    }
-
-    @Test
-    void testCreateLead_MissingConsentVersion_ReturnsBadRequest() {
-        validPayload.remove("consentVersion");
-        ApiResponse response = campaignService.createLead(validPayload);
-
-        assertNotNull(response);
-        assertEquals(HttpStatus.BAD_REQUEST, response.getResponseCode());
-        assertEquals("consentVersion cannot be null or empty", response.getParams().getErrMsg());
-        verifyNoInteractions(kafkaEventPublisher);
-    }
-
-    @Test
-    void testCreateLead_InvalidConsentVersion_NotPositive() {
-        validPayload.put("consentVersion", 0);
-        ApiResponse response = campaignService.createLead(validPayload);
-
-        assertNotNull(response);
-        assertEquals(HttpStatus.BAD_REQUEST, response.getResponseCode());
-        assertEquals("consentVersion must be a valid positive number", response.getParams().getErrMsg());
-        verifyNoInteractions(kafkaEventPublisher);
-    }
-
-    @Test
-    void testCreateLead_MissingSource_ReturnsBadRequest() {
-        validPayload.remove("source");
-        ApiResponse response = campaignService.createLead(validPayload);
-
-        assertNotNull(response);
-        assertEquals(HttpStatus.BAD_REQUEST, response.getResponseCode());
-        assertEquals("source cannot be null or empty", response.getParams().getErrMsg());
-        verifyNoInteractions(kafkaEventPublisher);
+    private static Stream<Arguments> invalidFieldValueProvider() {
+        return Stream.of(
+                Arguments.of("campaignId", "Other Campaign", "Invalid campaignid. Only 'Seva Bhav' is accepted"),
+                Arguments.of("email", "invalid-email-format", "Invalid email pattern"),
+                Arguments.of("phone", "12345", "Invalid mobile number. It must be a 10-digit number"),
+                Arguments.of("phone", "123456789012", "Invalid mobile number. It must be a 10-digit number"),
+                Arguments.of("phone", "98765abcde", "Invalid mobile number. It must be a 10-digit number"),
+                Arguments.of("consent", "not-a-boolean", "consent must be a boolean value"),
+                Arguments.of("consentVersion", 0, "consentVersion must be a valid positive number")
+        );
     }
 
     @Test
