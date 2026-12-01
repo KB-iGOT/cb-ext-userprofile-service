@@ -20,6 +20,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.igot.cb.profile.model.WorkflowServiceHistoryEvent;
 import com.igot.cb.transactional.cassandrautils.CassandraOperation;
+import com.igot.cb.transactional.redis.cache.CacheService;
 import com.igot.cb.util.ApiResponse;
 import com.igot.cb.util.CbServerProperties;
 import com.igot.cb.util.Constants;
@@ -39,6 +40,7 @@ public class ServiceHistoryApprovalServiceImpl implements ServiceHistoryApproval
 
     private static final String ACTION_ORG_TRANSFER = "org-transfer";
     private static final String ACTION_DESIGNATION_CHANGE = "designation-change";
+    private static final String EXTENDED_PROFILE_CACHE_PREFIX = "user:extendedProfile";
 
     private final CassandraOperation cassandraOperation;
 
@@ -47,6 +49,8 @@ public class ServiceHistoryApprovalServiceImpl implements ServiceHistoryApproval
     private final ProjectUtil projectUtil;
 
     private final CbServerProperties cbServerProperties;
+
+    private final CacheService cacheService;
 
     @Override
     public boolean processServiceHistoryApprovalEvent(List<WorkflowServiceHistoryEvent> events) {
@@ -153,6 +157,7 @@ public class ServiceHistoryApprovalServiceImpl implements ServiceHistoryApproval
             return false;
         }
 
+        evictExtendedProfileCache(userId);
         log.info("Applied {} service history event for userId: {}, wfId: {}", actionLabel, userId,
                 currentEvent.getWfId());
         return true;
@@ -289,6 +294,7 @@ public class ServiceHistoryApprovalServiceImpl implements ServiceHistoryApproval
                     currentEvent.getWfId());
             return false;
         }
+        evictExtendedProfileCache(userId);
         log.info("Merged {} service history event into highest-index entry for userId: {}, wfId: {}", actionLabel,
                 userId, currentEvent.getWfId());
         return true;
@@ -314,6 +320,7 @@ public class ServiceHistoryApprovalServiceImpl implements ServiceHistoryApproval
                     currentEvent.getWfId());
             return false;
         }
+        evictExtendedProfileCache(userId);
         log.info("Bootstrapped {} service history for new userId: {}, wfId: {}", actionLabel, userId,
                 currentEvent.getWfId());
         return true;
@@ -337,6 +344,23 @@ public class ServiceHistoryApprovalServiceImpl implements ServiceHistoryApproval
             log.warn("Unparseable timestamp (createdDate='{}', eventTimestamp='{}'); treating as outside merge window.",
                     createdDate, eventTimestamp);
             return false;
+        }
+    }
+
+    /**
+     * Returns true when the delta between an existing entry's createdDate and an incoming event's
+     * timestamp is within the configured merge window (kafka.service.history.merge.window.seconds).
+     * Blank or unparseable inputs are treated as outside the window.
+     */
+    private void evictExtendedProfileCache(String userId) {
+        try {
+            String contextKey = String.join(":", EXTENDED_PROFILE_CACHE_PREFIX, Constants.SERVICE_HISTORY, userId);
+            String allKey = String.join(":", EXTENDED_PROFILE_CACHE_PREFIX, "all", userId);
+            cacheService.removeCache(contextKey);
+            cacheService.removeCache(allKey);
+            log.info("Evicted extended profile cache for userId: {}", userId);
+        } catch (Exception e) {
+            log.warn("Failed to evict extended profile cache for userId: {}: {}", userId, e.getMessage());
         }
     }
 }
