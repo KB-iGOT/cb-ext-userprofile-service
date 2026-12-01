@@ -21,6 +21,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.igot.cb.profile.model.WorkflowServiceHistoryEvent;
 import com.igot.cb.transactional.cassandrautils.CassandraOperation;
+import com.igot.cb.transactional.redis.cache.CacheService;
 import com.igot.cb.util.ApiResponse;
 import com.igot.cb.util.CbServerProperties;
 import com.igot.cb.util.Constants;
@@ -35,7 +36,9 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -77,6 +80,8 @@ class ServiceHistoryApprovalServiceImplTest {
     private static final String FALSE_STRING = "false";
     private static final String OLD_ENTRY_END_DATE = "2020-01-01T00:00:00Z";
     private static final String JUNIOR_ENGINEER = "Junior Engineer";
+    private static final String EXPECTED_CONTEXT_CACHE_KEY = "user:extendedProfile:serviceHistory:" + TEST_USER_ID;
+    private static final String EXPECTED_ALL_CACHE_KEY = "user:extendedProfile:all:" + TEST_USER_ID;
 
     @Mock
     private CassandraOperation cassandraOperation;
@@ -89,6 +94,9 @@ class ServiceHistoryApprovalServiceImplTest {
 
     @Mock
     private CbServerProperties cbServerProperties;
+
+    @Mock
+    private CacheService cacheService;
 
     @Captor
     private ArgumentCaptor<List<Map<String, Object>>> contextDataCaptor;
@@ -768,6 +776,196 @@ class ServiceHistoryApprovalServiceImplTest {
             boolean result = serviceHistoryApprovalService.processServiceHistoryApprovalEvent(orgTransferEvents());
 
             assertFalse(result);
+        }
+    }
+
+    private void verifyBothCacheKeysEvicted() {
+        verify(cacheService).removeCache(EXPECTED_CONTEXT_CACHE_KEY);
+        verify(cacheService).removeCache(EXPECTED_ALL_CACHE_KEY);
+    }
+
+    private void verifyNoCacheEviction() {
+        verify(cacheService, never()).removeCache(any());
+    }
+
+    @Nested
+    @DisplayName("Cache eviction tests")
+    class CacheEvictionTests {
+
+        @Test
+        @DisplayName("Should evict both cache keys after successful designation close-and-append")
+        void processServiceHistoryApprovalEvent_designationCloseAndAppend_evictsCache() throws IOException {
+            stubActiveUser();
+            Map<String, Object> current = buildHistoryEntryWithCreatedDate(UUID_ZERO, 0, OLD_DESIGNATION, OLD_ORG_NAME,
+                    SAME_ORG_ID, "", TRUE_STRING, OUTSIDE_WINDOW_CREATED_DATE);
+            stubExistingHistory(new ArrayList<>(List.of(current)));
+            stubSaveSuccess();
+            stubMergeWindow();
+
+            boolean result = serviceHistoryApprovalService.processServiceHistoryApprovalEvent(designationChangeEvents());
+
+            assertTrue(result);
+            verifyBothCacheKeysEvicted();
+        }
+
+        @Test
+        @DisplayName("Should evict both cache keys after successful designation merge")
+        void processServiceHistoryApprovalEvent_designationMerge_evictsCache() throws IOException {
+            stubActiveUser();
+            Map<String, Object> current = buildHistoryEntryWithCreatedDate(UUID_ZERO, 0, OLD_DESIGNATION, OLD_ORG_NAME,
+                    SAME_ORG_ID, "", TRUE_STRING, WITHIN_WINDOW_CREATED_DATE);
+            stubExistingHistory(new ArrayList<>(List.of(current)));
+            stubSaveSuccess();
+            stubMergeWindow();
+
+            boolean result = serviceHistoryApprovalService.processServiceHistoryApprovalEvent(designationChangeEvents());
+
+            assertTrue(result);
+            verifyBothCacheKeysEvicted();
+        }
+
+        @Test
+        @DisplayName("Should evict both cache keys after successful designation bootstrap")
+        void processServiceHistoryApprovalEvent_designationBootstrap_evictsCache() throws IOException {
+            stubActiveUser();
+            stubNoExistingHistory();
+            stubSaveSuccess();
+
+            boolean result = serviceHistoryApprovalService.processServiceHistoryApprovalEvent(designationChangeEvents());
+
+            assertTrue(result);
+            verifyBothCacheKeysEvicted();
+        }
+
+        @Test
+        @DisplayName("Should evict both cache keys after successful org-transfer close-and-append")
+        void processServiceHistoryApprovalEvent_orgTransferCloseAndAppend_evictsCache() throws IOException {
+            stubActiveUser();
+            Map<String, Object> current = buildHistoryEntry(UUID_ZERO, 0, OLD_DESIGNATION, OLD_ORG_NAME, OLD_ORG_ID,
+                    "", TRUE_STRING);
+            stubExistingHistory(new ArrayList<>(List.of(current)));
+            stubSaveSuccess();
+
+            boolean result = serviceHistoryApprovalService.processServiceHistoryApprovalEvent(orgTransferEvents());
+
+            assertTrue(result);
+            verifyBothCacheKeysEvicted();
+        }
+
+        @Test
+        @DisplayName("Should evict both cache keys after successful org-transfer bootstrap")
+        void processServiceHistoryApprovalEvent_orgTransferBootstrap_evictsCache() throws IOException {
+            stubActiveUser();
+            stubNoExistingHistory();
+            stubSaveSuccess();
+
+            boolean result = serviceHistoryApprovalService.processServiceHistoryApprovalEvent(orgTransferEvents());
+
+            assertTrue(result);
+            verifyBothCacheKeysEvicted();
+        }
+
+        @Test
+        @DisplayName("Should not evict cache when close-and-append save fails")
+        void processServiceHistoryApprovalEvent_closeAndAppendSaveFails_noCacheEviction() throws IOException {
+            stubActiveUser();
+            Map<String, Object> current = buildHistoryEntry(UUID_ZERO, 0, OLD_DESIGNATION, OLD_ORG_NAME, SAME_ORG_ID,
+                    "", TRUE_STRING);
+            stubExistingHistory(new ArrayList<>(List.of(current)));
+            stubSaveFailure();
+
+            boolean result = serviceHistoryApprovalService.processServiceHistoryApprovalEvent(designationChangeEvents());
+
+            assertFalse(result);
+            verifyNoCacheEviction();
+        }
+
+        @Test
+        @DisplayName("Should not evict cache when merge save fails")
+        void processServiceHistoryApprovalEvent_mergeSaveFails_noCacheEviction() throws IOException {
+            stubActiveUser();
+            Map<String, Object> current = buildHistoryEntryWithCreatedDate(UUID_ZERO, 0, OLD_DESIGNATION, OLD_ORG_NAME,
+                    SAME_ORG_ID, "", TRUE_STRING, WITHIN_WINDOW_CREATED_DATE);
+            stubExistingHistory(new ArrayList<>(List.of(current)));
+            stubSaveFailure();
+            stubMergeWindow();
+
+            boolean result = serviceHistoryApprovalService.processServiceHistoryApprovalEvent(designationChangeEvents());
+
+            assertFalse(result);
+            verifyNoCacheEviction();
+        }
+
+        @Test
+        @DisplayName("Should not evict cache when bootstrap save fails")
+        void processServiceHistoryApprovalEvent_bootstrapSaveFails_noCacheEviction() throws IOException {
+            stubActiveUser();
+            stubNoExistingHistory();
+            stubSaveFailure();
+
+            boolean result = serviceHistoryApprovalService.processServiceHistoryApprovalEvent(designationChangeEvents());
+
+            assertFalse(result);
+            verifyNoCacheEviction();
+        }
+
+        @Test
+        @DisplayName("Should still return true when cache eviction throws an exception")
+        void processServiceHistoryApprovalEvent_cacheEvictionFails_stillReturnsTrue() throws IOException {
+            stubActiveUser();
+            stubNoExistingHistory();
+            stubSaveSuccess();
+            doThrow(new RuntimeException("Redis down")).when(cacheService).removeCache(EXPECTED_CONTEXT_CACHE_KEY);
+
+            boolean result = serviceHistoryApprovalService.processServiceHistoryApprovalEvent(designationChangeEvents());
+
+            assertTrue(result);
+        }
+
+        @Test
+        @DisplayName("Should not evict cache when designation is unchanged")
+        void processServiceHistoryApprovalEvent_designationUnchanged_noCacheEviction() {
+            stubActiveUser();
+            List<WorkflowServiceHistoryEvent> events = List.of(
+                    buildEvent(Constants.ENTRY_TYPE_PREVIOUS, Constants.APPROVAL_TYPE_DESIGNATION,
+                            DESIGNATION_CHANGE_REQUEST, OLD_DESIGNATION, OLD_ORG_NAME, SAME_ORG_ID),
+                    buildEvent(Constants.ENTRY_TYPE_CURRENT, Constants.APPROVAL_TYPE_DESIGNATION,
+                            DESIGNATION_CHANGE_REQUEST, OLD_DESIGNATION, OLD_ORG_NAME, SAME_ORG_ID));
+
+            boolean result = serviceHistoryApprovalService.processServiceHistoryApprovalEvent(events);
+
+            assertFalse(result);
+            verifyNoCacheEviction();
+        }
+
+        @Test
+        @DisplayName("Should not evict cache when orgId is unchanged on org-transfer")
+        void processServiceHistoryApprovalEvent_orgIdUnchanged_noCacheEviction() {
+            stubActiveUser();
+            List<WorkflowServiceHistoryEvent> events = List.of(
+                    buildEvent(Constants.ENTRY_TYPE_PREVIOUS, APPROVAL_TYPE_ORG, ORG_TRANSFER_REQUEST,
+                            OLD_DESIGNATION, OLD_ORG_NAME, SAME_ORG_ID),
+                    buildEvent(Constants.ENTRY_TYPE_CURRENT, APPROVAL_TYPE_ORG, ORG_TRANSFER_REQUEST,
+                            OLD_DESIGNATION, OLD_ORG_NAME, SAME_ORG_ID));
+
+            boolean result = serviceHistoryApprovalService.processServiceHistoryApprovalEvent(events);
+
+            assertFalse(result);
+            verifyNoCacheEviction();
+        }
+
+        @Test
+        @DisplayName("Should not evict cache when highest entry does not match PREVIOUS event")
+        void processServiceHistoryApprovalEvent_mismatchedEntry_noCacheEviction() throws IOException {
+            stubActiveUser();
+            Map<String, Object> mismatched = buildHistoryEntry(UUID_ZERO, 0, OTHER_DESIGNATION, OLD_ORG_NAME,
+                    OLD_ORG_ID, "", TRUE_STRING);
+            stubExistingHistory(List.of(mismatched));
+
+            boolean result = serviceHistoryApprovalService.processServiceHistoryApprovalEvent(designationChangeEvents());
+
+            assertFalse(result);
+            verifyNoCacheEviction();
         }
     }
 
