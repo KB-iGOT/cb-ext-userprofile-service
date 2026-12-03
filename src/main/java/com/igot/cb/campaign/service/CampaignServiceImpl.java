@@ -20,8 +20,8 @@ import java.util.regex.Pattern;
 @Slf4j
 public class CampaignServiceImpl implements CampaignService {
 
-    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[a-zA-Z0-9_+&*-]+(?:\\.[a-zA-Z0-9_+&*-]+)*@(?:[a-zA-Z0-9-]+\\.)+[a-zA-Z]{2,7}$");
-    private static final Pattern PHONE_PATTERN = Pattern.compile("^[0-9]{10}$");
+    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[a-zA-Z0-9_+&*-]++(?:\\.[a-zA-Z0-9_+&*-]++)*+@(?:[a-zA-Z0-9-]++\\.)++[a-zA-Z]{2,7}$");
+    private static final Pattern PHONE_PATTERN = Pattern.compile("^\\d{10}$");
 
     private final KafkaEventPublisher kafkaEventPublisher;
     private final CbServerProperties cbServerProperties;
@@ -41,12 +41,12 @@ public class CampaignServiceImpl implements CampaignService {
             }
 
             Map<String, Object> data = getRequestData(requestBody);
-            Map<String, Object> record = buildLeadRecord(data);
+            Map<String, Object> leadRecord = buildLeadRecord(data);
 
             kafkaEventPublisher.publish(
                     cbServerProperties.getCampaignTopicName(),
-                    record.get(Constants.PHONE).toString(),
-                    record
+                    leadRecord.get(Constants.PHONE).toString(),
+                    leadRecord
             );
 
             apiResponse.getResult().put(Constants.RESPONSE, Constants.SUCCESS);
@@ -94,11 +94,10 @@ public class CampaignServiceImpl implements CampaignService {
 
         // Email validation (optional: only validate if present and non-blank)
         Object emailObj = data.get(Constants.EMAIL);
-        if (emailObj != null && StringUtils.isNotBlank(emailObj.toString())) {
-            if (!EMAIL_PATTERN.matcher(emailObj.toString().trim()).matches()) {
-                ProjectUtil.errorResponse(apiResponse, "Invalid email pattern", HttpStatus.BAD_REQUEST);
-                return false;
-            }
+        if (emailObj != null && StringUtils.isNotBlank(emailObj.toString())
+                && !EMAIL_PATTERN.matcher(emailObj.toString().trim()).matches()) {
+            ProjectUtil.errorResponse(apiResponse, "Invalid email pattern", HttpStatus.BAD_REQUEST);
+            return false;
         }
 
         // Consent validation
@@ -128,18 +127,18 @@ public class CampaignServiceImpl implements CampaignService {
     }
 
     private Map<String, Object> buildLeadRecord(Map<String, Object> data) {
-        Map<String, Object> record = new LinkedHashMap<>();
-        record.put(Constants.CAMPAIGN_ID, data.get(Constants.CAMPAIGN_ID));
-        record.put(Constants.PHONE, data.get(Constants.PHONE).toString().trim());
-        record.put(Constants.CONSENT_VERSION, ((Number) data.get(Constants.CONSENT_VERSION)).intValue());
-        record.put(Constants.NAME, data.get(Constants.NAME).toString().trim());
-        record.put(Constants.CONSENT, data.get(Constants.CONSENT));
-        record.put(Constants.SOURCE, data.get(Constants.SOURCE).toString().trim());
+        Map<String, Object> leadRecord = new LinkedHashMap<>();
+        leadRecord.put(Constants.CAMPAIGN_ID, data.get(Constants.CAMPAIGN_ID));
+        leadRecord.put(Constants.PHONE, data.get(Constants.PHONE).toString().trim());
+        leadRecord.put(Constants.CONSENT_VERSION, ((Number) data.get(Constants.CONSENT_VERSION)).intValue());
+        leadRecord.put(Constants.NAME, data.get(Constants.NAME).toString().trim());
+        leadRecord.put(Constants.CONSENT, data.get(Constants.CONSENT));
+        leadRecord.put(Constants.SOURCE, data.get(Constants.SOURCE).toString().trim());
         Object email = data.get(Constants.EMAIL);
         if (email != null && StringUtils.isNotBlank(email.toString())) {
-            record.put(Constants.EMAIL, email.toString().trim());
+            leadRecord.put(Constants.EMAIL, email.toString().trim());
         }
-        record.put(Constants.ETS, System.currentTimeMillis());
-        return record;
+        leadRecord.put(Constants.ETS, System.currentTimeMillis());
+        return leadRecord;
     }
 }
