@@ -551,6 +551,7 @@ public class Constants {
     public static final String ENTRY_TYPE_CURRENT = "CURRENT";
     public static final String APPROVED_VIA_WORKFLOW = "approvedViaWorkflow";
     public static final String APPROVAL_TYPE_DESIGNATION = "DESIGNATION";
+    public static final String API_EXTENDED_PROFILE_READ = "api.extendedProfile.read";
 
     private Constants() {
     }

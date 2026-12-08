@@ -254,7 +254,12 @@ public class ServiceHistoryApprovalServiceImpl implements ServiceHistoryApproval
             query.put(Constants.CONTEXT_DATA, finalJson);
             ApiResponse insertResponse = (ApiResponse) cassandraOperation.insertRecord(Constants.KEYSPACE_SUNBIRD,
                     Constants.TABLE_USER_EXTENDED_PROFILE, query);
-            return Constants.SUCCESS.equalsIgnoreCase((String) insertResponse.get(Constants.RESPONSE));
+            boolean success = Constants.SUCCESS.equalsIgnoreCase((String) insertResponse.get(Constants.RESPONSE));
+            if (success) {
+                // lms caches the set of contextTypes present for profile-completion; a new row changes it
+                cacheService.evictUserProfileField(userId, CacheService.USER_PROFILE_FIELD_EXT_CTX);
+            }
+            return success;
         } catch (JsonProcessingException e) {
             log.error("Failed to serialize serviceHistory data for userId: {}", userId, e);
         }

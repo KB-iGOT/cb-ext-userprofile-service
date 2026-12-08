@@ -25,6 +25,7 @@ import com.igot.cb.profile.entity.CustomFieldEntity;
 import com.igot.cb.profile.repository.CustomFieldRepository;
 import com.igot.cb.transactional.cassandrautils.CassandraOperation;
 import com.igot.cb.transactional.elasticsearch.service.EsUtilServiceImpl;
+import com.igot.cb.transactional.cassandrautils.CassandraPropertyReader;
 import com.igot.cb.transactional.redis.cache.CacheService;
 import com.igot.cb.transactional.service.RequestHandlerServiceImpl;
 
@@ -102,7 +103,7 @@ public class ProfileServiceImpl implements ProfileService {
             List<Map<String, Object>> dataWithUUIDs = addUUIDs(incomingList);
             List<Map<String, Object>> existingList = getExistingContextData(userId, contextType);
 
-            if(Constants.ACHIEVEMENTS.equalsIgnoreCase(contextType)) {
+            if (Constants.ACHIEVEMENTS.equalsIgnoreCase(contextType)) {
                 mergeAndSortByIssuedDateOrTitle(existingList, dataWithUUIDs);
             } else {
                 if (Constants.SERVICE_HISTORY.equalsIgnoreCase(contextType)) {
@@ -161,8 +162,10 @@ public class ProfileServiceImpl implements ProfileService {
     }
 
     /**
-     * Merges incoming data for a single contextType into the existing stored data (by UUID),
-     * persists it and refreshes the caches. On failure, populates the error on {@code response}.
+     * Merges incoming data for a single contextType into the existing stored data
+     * (by UUID),
+     * persists it and refreshes the caches. On failure, populates the error on
+     * {@code response}.
      *
      * @return true if the merge/save succeeded, false if an error response was set
      */
@@ -242,10 +245,10 @@ public class ProfileServiceImpl implements ProfileService {
 
     @Override
     public ApiResponse getExtendedProfileSummary(String userId, String userToken) {
-        ApiResponse response = ProjectUtil.createDefaultResponse("api.extendedProfile.read");
         String userIdFromToken = accessTokenValidator.fetchUserIdFromAccessToken(userToken);
         if (StringUtils.isBlank(userIdFromToken)) {
-            ProjectUtil.errorResponse(response, INVALID_OR_MISSING_ACCESS_TOKEN_MSG, HttpStatus.BAD_REQUEST);
+            ApiResponse response = ProjectUtil.createDefaultResponse(Constants.API_EXTENDED_PROFILE_READ);
+            ProjectUtil.errorResponse(response, "Invalid or missing access token", HttpStatus.BAD_REQUEST);
             return response;
         }
 
@@ -253,7 +256,24 @@ public class ProfileServiceImpl implements ProfileService {
             userId = userIdFromToken;
         }
 
-        String redisKey = buildCacheKey(EXTENDED_PROFILE_CACHE_PREFIX, "all", userId);
+        return buildExtendedProfileSummary(userId);
+    }
+
+    @Override
+    public ApiResponse getExtendedProfileSummaryForAdmin(String userId) {
+        if (StringUtils.isBlank(userId)) {
+            ApiResponse response = ProjectUtil.createDefaultResponse(Constants.API_EXTENDED_PROFILE_READ);
+            ProjectUtil.errorResponse(response, "userId cannot be empty", HttpStatus.BAD_REQUEST);
+            return response;
+        }
+
+        return buildExtendedProfileSummary(userId);
+    }
+
+    private ApiResponse buildExtendedProfileSummary(String userId) {
+        ApiResponse response = ProjectUtil.createDefaultResponse(Constants.API_EXTENDED_PROFILE_READ);
+
+        String redisKey = buildCacheKey("user:extendedProfile", "all", userId);
         try {
             String cachedJson = cacheService.getCache(redisKey);
             if (cachedJson != null) {
@@ -297,7 +317,7 @@ public class ProfileServiceImpl implements ProfileService {
 
     @Override
     public ApiResponse readFullExtendedProfile(String userId, String contextType, String userToken) {
-        ApiResponse response = ProjectUtil.createDefaultResponse("api.extendedProfile.read");
+        ApiResponse response = ProjectUtil.createDefaultResponse(Constants.API_EXTENDED_PROFILE_READ);
         String userIdFromToken = accessTokenValidator.fetchUserIdFromAccessToken(userToken);
 
         if (userIdFromToken == null) {
@@ -342,7 +362,7 @@ public class ProfileServiceImpl implements ProfileService {
     }
 
     @Override
-    public ApiResponse getBasicProfile(String userId, String userToken,boolean isNgo) {
+    public ApiResponse getBasicProfile(String userId, String userToken, boolean isNgo) {
         ApiResponse response = ProjectUtil.createDefaultResponse("api.getBasicProfile.read");
         String userIdFromToken = accessTokenValidator.fetchUserIdFromAccessToken(userToken);
 
@@ -351,7 +371,7 @@ public class ProfileServiceImpl implements ProfileService {
             return response;
         }
 
-        if(isNgo && StringUtils.isBlank(userId)){
+        if (isNgo && StringUtils.isBlank(userId)) {
             userId = userIdFromToken;
         }
 
@@ -359,10 +379,13 @@ public class ProfileServiceImpl implements ProfileService {
         String cacheKey = Constants.USER + ":basicProfile:" + userId;
 
         try {
-            String cachedJson = cacheService.getCache(cacheKey);
-            Map<String, Object> userProfile;
-            if (StringUtils.isNotEmpty(cachedJson)) {
-                userProfile = mapper.readValue(cachedJson, new TypeReference<>() {});
+            Map<String, Object> userProfile = readUserDataFromSharedCache(userId);
+            String cachedJson = userProfile == null ? cacheService.getCache(cacheKey) : null;
+            if (userProfile != null) {
+                log.debug("getBasicProfile: user {} served from shared user cache", userId);
+            } else if (StringUtils.isNotEmpty(cachedJson)) {
+                userProfile = mapper.readValue(cachedJson, new TypeReference<>() {
+                });
                 Set<String> cachedKeysLower = userProfile.keySet().stream()
                         .map(String::toLowerCase)
                         .collect(Collectors.toSet());
@@ -373,8 +396,7 @@ public class ProfileServiceImpl implements ProfileService {
                     Set<String> allRequiredKeys = new LinkedHashSet<>();
                     allRequiredKeys.addAll(userProfile.keySet());
                     allRequiredKeys.addAll(differenceList);
-                    Map<String, Object> userDetails =
-                            readUserDataFromDB(userId, new ArrayList<>(allRequiredKeys));
+                    Map<String, Object> userDetails = readUserDataFromDB(userId, new ArrayList<>(allRequiredKeys));
                     if (MapUtils.isNotEmpty(userDetails)) {
                         userProfile.putAll(userDetails);
                     }
@@ -388,22 +410,19 @@ public class ProfileServiceImpl implements ProfileService {
                 response.put(Constants.RESPONSE, Collections.emptyMap());
                 return response;
             }
-            userProfile.put(Constants.ROLES, getUserRoles(userId,(String)userProfile.get(Constants.ROOT_ORG_ID)));
+            userProfile.put(Constants.ROLES, getUserRoles(userId, (String) userProfile.get(Constants.ROOT_ORG_ID)));
             userProfile.put(Constants.PROFILE_COMPLETION_PERCENTAGE, calculateProfileCompletionPercentage(userProfile,
                     userId, userToken));
             userProfile.put(Constants.KARMA_POINTS, getUserKarmaPoints(userId));
             userProfile.put(Constants.WALLET_BALANCE, getUserWalletBalance(userId));
-            if (!userProfile.containsKey(Constants.CERTIFICATE_COUNT)) {
-                userProfile.put(Constants.CERTIFICATE_COUNT, getIssuedCertificateCount(userId));
-                cacheService.putCache(cacheKey, userProfile);
-            }
+            userProfile.put(Constants.CERTIFICATE_COUNT, getCachedCertificateCount(userId));
             userProfile.put(Constants.POSTCOUNT, getUserPostCount(userId));
             userProfile.put(Constants.BADGE_COUNT, getUserBadgeCount(userId));
             if (!isSelfUser) {
                 sanitizeProfile(userProfile, userToken);
             }
 
-            Map<String,Object> responseMap = new HashMap<>();
+            Map<String, Object> responseMap = new HashMap<>();
             responseMap.put(Constants.RESPONSE, userProfile);
             response.setResponse(responseMap);
         } catch (Exception e) {
@@ -438,7 +457,8 @@ public class ProfileServiceImpl implements ProfileService {
                         Constants.KEYSPACE_SUNBIRD_COURSES,
                         Constants.TABLE_USER_ENROLMENTS, queryParams, fields, 100);
                 List<String> completedCourseIdList = allEnrolmentRecords.stream()
-                        .filter(map -> Boolean.TRUE.equals(map.get(Constants.ACTIVE_LOWERCASE)) && Integer.valueOf(2).equals(map.get(Constants.STATUS)))
+                        .filter(map -> Boolean.TRUE.equals(map.get(Constants.ACTIVE_LOWERCASE))
+                                && Integer.valueOf(2).equals(map.get(Constants.STATUS)))
                         .map(map -> map.get(Constants.COURSE_ID))
                         .filter(Objects::nonNull)
                         .map(Object::toString)
@@ -493,7 +513,8 @@ public class ProfileServiceImpl implements ProfileService {
     }
 
     /**
-     * Retained for unit-test coverage (invoked via reflection); not called from production code paths.
+     * Retained for unit-test coverage (invoked via reflection); not called from
+     * production code paths.
      */
     private void sortContextData(List<Map<String, Object>> dataList, String contextType) { // NOSONAR
         Comparator<Map<String, Object>> comparator = getSortingComparator(contextType);
@@ -523,7 +544,13 @@ public class ProfileServiceImpl implements ProfileService {
             query.put(Constants.CONTEXT_DATA, finalJson);
             ApiResponse insertResponse = (ApiResponse) cassandraOperation.insertRecord(Constants.KEYSPACE_SUNBIRD,
                     Constants.TABLE_USER_EXTENDED_PROFILE, query);
-            return Constants.SUCCESS.equalsIgnoreCase((String) insertResponse.get(Constants.RESPONSE));
+            boolean success = Constants.SUCCESS.equalsIgnoreCase((String) insertResponse.get(Constants.RESPONSE));
+            if (success) {
+                // lms caches the set of contextTypes present for profile-completion; a new row
+                // changes it
+                cacheService.evictUserProfileField(userId, CacheService.USER_PROFILE_FIELD_EXT_CTX);
+            }
+            return success;
         } catch (JsonProcessingException e) {
             log.error("Failed to serialize context data for userId: {}, contextType: {}", userId, contextType);
         }
@@ -564,8 +591,7 @@ public class ProfileServiceImpl implements ProfileService {
         validateFieldsForList(requestData, Constants.SERVICE_HISTORY,
                 serverConfig.getServiceHistoryMandatoryFields(), errList, true);
 
-        String regexError =
-                validateExtendedProfileFieldsRegex(requestData, Constants.EDUCATIONAL_QUALIFICATIONS);
+        String regexError = validateExtendedProfileFieldsRegex(requestData, Constants.EDUCATIONAL_QUALIFICATIONS);
 
         if (CollectionUtils.isEmpty(errList) && StringUtils.isBlank(regexError)) {
             return "";
@@ -656,6 +682,119 @@ public class ProfileServiceImpl implements ProfileService {
                 .orElse(null);
     }
 
+    /**
+     * The basic-profile fields from the shared user cache owned by
+     * sunbird-lms-service
+     * ({@code userprofile:{userId}} / {@code info} = raw sunbird.user row). Keys
+     * are renamed to the
+     * names this service's own Cassandra read produces, and profileDetails is
+     * parsed, so the result
+     * is interchangeable with {@link #readUserDataFromDB}. Read-only: this service
+     * never writes the
+     * shared hash (its own read is a column subset; lms serves the full row from
+     * it).
+     *
+     * @return the profile map, or {@code null} on miss / disabled / error.
+     */
+    private Map<String, Object> readUserDataFromSharedCache(String userId) {
+        String json = cacheService.getUserProfileField(userId, CacheService.USER_PROFILE_FIELD_INFO);
+        if (StringUtils.isBlank(json)) {
+            return null;
+        }
+        try {
+            Map<String, Object> rawRow = mapper.readValue(json, new TypeReference<Map<String, Object>>() {
+            });
+            if (rawRow == null || findIgnoreCase(rawRow, Constants.ID) == null) {
+                return null;
+            }
+            CassandraPropertyReader columnNames = CassandraPropertyReader.getInstance();
+            Map<String, Object> userObj = new HashMap<>();
+            for (String field : serverConfig.getBasicProfileFields()) {
+                String column = field.trim().toLowerCase();
+                String localKey = columnNames.readProperty(column).trim();
+                userObj.put(localKey, findIgnoreCase(rawRow, column));
+            }
+            Object profileDetails = userObj.get(Constants.PROFILE_DETAILS);
+            if (profileDetails instanceof String profileDetailsJson) {
+                userObj.put(Constants.PROFILE_DETAILS, StringUtils.isNotBlank(profileDetailsJson)
+                        ? mapper.readValue(profileDetailsJson, new TypeReference<Map<String, Object>>() {
+                        })
+                        : Map.of());
+            } else if (profileDetails == null) {
+                userObj.put(Constants.PROFILE_DETAILS, Map.of());
+            }
+            return userObj;
+        } catch (Exception e) {
+            log.warn("readUserDataFromSharedCache: could not use shared cache for userId {}: {}", userId,
+                    e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Raw user_roles rows from the shared user cache ({@code roles} field), or
+     * {@code null} on miss.
+     */
+    private List<Map<String, Object>> readUserRolesFromSharedCache(String userId) {
+        String json = cacheService.getUserProfileField(userId, CacheService.USER_PROFILE_FIELD_ROLES);
+        if (StringUtils.isBlank(json)) {
+            return null;
+        }
+        try {
+            List<Map<String, Object>> rows = mapper.readValue(json, new TypeReference<List<Map<String, Object>>>() {
+            });
+            if (rows == null) {
+                return null;
+            }
+            // lms caches the rows with its own column-name casing; normalise the two keys
+            // we use.
+            List<Map<String, Object>> normalised = new ArrayList<>(rows.size());
+            for (Map<String, Object> row : rows) {
+                Map<String, Object> r = new HashMap<>();
+                r.put(Constants.ROLE, findIgnoreCase(row, Constants.ROLE));
+                r.put(Constants.SCOPE, findIgnoreCase(row, Constants.SCOPE));
+                normalised.add(r);
+            }
+            return normalised;
+        } catch (Exception e) {
+            log.warn("readUserRolesFromSharedCache: could not use shared cache for userId {}: {}", userId,
+                    e.getMessage());
+            return null;
+        }
+    }
+
+    private static Object findIgnoreCase(Map<String, Object> row, String key) {
+        Object direct = row.get(key);
+        if (direct != null) {
+            return direct;
+        }
+        for (Map.Entry<String, Object> e : row.entrySet()) {
+            if (key.equalsIgnoreCase(e.getKey())) {
+                return e.getValue();
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Certificate count under its own key/TTL (cb.certificate.count.redis.*)
+     * instead of inside the profile map.
+     */
+    private int getCachedCertificateCount(String userId) {
+        String redisKey = serverConfig.getCertificateCountRedisKey() + ":" + userId;
+        try {
+            String cached = cacheService.getCache(redisKey);
+            if (cached != null) {
+                return Integer.parseInt(cached);
+            }
+        } catch (Exception e) {
+            log.warn("getCachedCertificateCount: cache read failed for userId {}: {}", userId, e.getMessage());
+        }
+        int count = getIssuedCertificateCount(userId);
+        cacheService.putCache(redisKey, count, serverConfig.getCertificateCountRedisTtl());
+        return count;
+    }
+
     public Map<String, Object> readUserDataFromDB(String userId, List<String> keyList) {
         if (CollectionUtils.isEmpty(keyList)) {
             keyList = serverConfig.getBasicProfileFields();
@@ -666,7 +805,8 @@ public class ProfileServiceImpl implements ProfileService {
                 Constants.KEYSPACE_SUNBIRD, Constants.USER, queryParams, keyList, null);
 
         if (CollectionUtils.isEmpty(userList)) {
-            // Must stay mutable: UserUtility.decryptSpecificUserData() calls computeIfPresent()
+            // Must stay mutable: UserUtility.decryptSpecificUserData() calls
+            // computeIfPresent()
             // on this map, which throws UnsupportedOperationException on an immutable map
             // such as Map.of() (even when the key is absent).
             return new HashMap<>();
@@ -676,8 +816,9 @@ public class ProfileServiceImpl implements ProfileService {
 
         try {
             if (StringUtils.isNotBlank(profileDetailsJson)) {
-                Map<String, Object> profileDetailsMap = mapper.readValue(profileDetailsJson, new TypeReference<Map<String, Object>>() {
-                });
+                Map<String, Object> profileDetailsMap = mapper.readValue(profileDetailsJson,
+                        new TypeReference<Map<String, Object>>() {
+                        });
                 userObj.put(Constants.PROFILE_DETAILS, profileDetailsMap);
             } else {
                 userObj.put(Constants.PROFILE_DETAILS, Map.of());
@@ -755,7 +896,8 @@ public class ProfileServiceImpl implements ProfileService {
         Map<String, Object> filteredDetails = filterAllowedDetails(detailsMap, allowedKeys);
         filteredKeys.forEach(profile::remove);
         profile.put(Constants.PROFILE_DETAILS, filteredDetails);
-        log.info("Sanitized profileDetails for PRIVATE_NO_ONE ({}). Allowed fields: {}", profilePref.getValue(), allowedKeys);
+        log.info("Sanitized profileDetails for PRIVATE_NO_ONE ({}). Allowed fields: {}", profilePref.getValue(),
+                allowedKeys);
     }
 
     private void applyPrivateConnectionsSanitization(Map<String, Object> profile, Map<?, ?> detailsMap,
@@ -774,7 +916,8 @@ public class ProfileServiceImpl implements ProfileService {
         filteredKeys.forEach(profile::remove);
         Map<String, Object> filteredDetails = filterAllowedDetails(detailsMap, allowedKeys);
         profile.put(Constants.PROFILE_DETAILS, filteredDetails);
-        log.info("Sanitized profileDetails for PRIVATE_CONNECTIONS ({}). Allowed fields: {}", profilePref.getValue(), allowedKeys);
+        log.info("Sanitized profileDetails for PRIVATE_CONNECTIONS ({}). Allowed fields: {}", profilePref.getValue(),
+                allowedKeys);
     }
 
     public Map<String, Object> checkConnected(String userId, String authToken, String userAuthToken) {
@@ -818,7 +961,7 @@ public class ProfileServiceImpl implements ProfileService {
     }
 
     protected double calculateProfileCompletionPercentage(Map<String, Object> profileData,
-                                                          String userId, String userToken) {
+            String userId, String userToken) {
         if (profileData == null) {
             return 0.0;
         }
@@ -873,14 +1016,14 @@ public class ProfileServiceImpl implements ProfileService {
             String userToken) {
         return hasExtendedProfileData(userId, field, userToken)
                 || (Constants.SERVICE_HISTORY.equalsIgnoreCase(field) &&
-                Optional.ofNullable(profileData.get(Constants.PROFILE_DETAILS))
-                        .filter(Map.class::isInstance)
-                        .map(Map.class::cast)
-                        .map(details -> details.get(Constants.PROFESSIONAL_DETAILS))
-                        .filter(List.class::isInstance)
-                        .map(List.class::cast)
-                        .map(CollectionUtils::isNotEmpty)
-                        .orElse(false));
+                        Optional.ofNullable(profileData.get(Constants.PROFILE_DETAILS))
+                                .filter(Map.class::isInstance)
+                                .map(Map.class::cast)
+                                .map(details -> details.get(Constants.PROFESSIONAL_DETAILS))
+                                .filter(List.class::isInstance)
+                                .map(List.class::cast)
+                                .map(CollectionUtils::isNotEmpty)
+                                .orElse(false));
     }
 
     private boolean isEmploymentAboutMeFilled(Map<String, Object> profileData) {
@@ -1000,7 +1143,8 @@ public class ProfileServiceImpl implements ProfileService {
                     return m;
                 });
 
-                Set<String> subThemes = (Set<String>) themeGroupMap.get(themeName).get(Constants.COMPETENCY_SUB_THEME_NAMES);
+                Set<String> subThemes = (Set<String>) themeGroupMap.get(themeName)
+                        .get(Constants.COMPETENCY_SUB_THEME_NAMES);
                 Set<String> courseIds = (Set<String>) themeGroupMap.get(themeName).get(Constants.COURSE_IDS);
 
                 if (subThemeName != null && !subThemeName.isBlank())
@@ -1063,11 +1207,12 @@ public class ProfileServiceImpl implements ProfileService {
                 return Integer.parseInt(redisValue);
             }
 
-            List<Map<String, Object>> records = cassandraOperation.getRecordsByPropertiesByKey(Constants.KEYSPACE_SUNBIRD,Constants.USER_KARMA_POINTS_SUMMARY_TABLE,
+            List<Map<String, Object>> records = cassandraOperation.getRecordsByPropertiesByKey(
+                    Constants.KEYSPACE_SUNBIRD, Constants.USER_KARMA_POINTS_SUMMARY_TABLE,
                     Map.of(Constants.USERID_KEY, userId), List.of(Constants.TOTAL_POINTS), userId);
             int totalPoints = 0;
-            if(!CollectionUtils.isEmpty(records)){
-                totalPoints=(int) records.get(0).get(Constants.TOTAL_POINTS);
+            if (!CollectionUtils.isEmpty(records)) {
+                totalPoints = (int) records.get(0).get(Constants.TOTAL_POINTS);
             }
 
             cacheService.putCache(redisKey, totalPoints);
@@ -1104,7 +1249,6 @@ public class ProfileServiceImpl implements ProfileService {
         return 0;
     }
 
-
     private int getIssuedCertificateCount(String userId) {
 
         try {
@@ -1114,8 +1258,7 @@ public class ProfileServiceImpl implements ProfileService {
                     serverConfig.getUserEnrolmentsTable(),
                     Map.of(Constants.USERID_KEY, userId),
                     List.of(Constants.ISSUED_CERTIFICATES),
-                    userId
-            );
+                    userId);
 
             int totalIssuedCertificates = 0;
             totalIssuedCertificates += (int) courseRecords.stream()
@@ -1130,9 +1273,8 @@ public class ProfileServiceImpl implements ProfileService {
                     Constants.KEYSPACE_SUNBIRD_COURSES,
                     Constants.USER_ENTITY_ENROLMENTS,
                     Map.of(Constants.USERID_KEY, userId),
-                    List.of(Constants.ISSUED_CERTIFICATES,Constants.PROGRESS_KEY,Constants.STATUS),
-                    userId
-            );
+                    List.of(Constants.ISSUED_CERTIFICATES, Constants.PROGRESS_KEY, Constants.STATUS),
+                    userId);
 
             int certificatesFromEvents = (int) eventRecords.stream()
                     .filter(MapUtils::isNotEmpty)
@@ -1148,9 +1290,8 @@ public class ProfileServiceImpl implements ProfileService {
                     Constants.KEYSPACE_SUNBIRD_COURSES,
                     Constants.USER_EXTERNAL_COURSE_ENROLMENTS,
                     Map.of(Constants.USERID_KEY, userId),
-                    List.of(Constants.ISSUED_CERTIFICATES,Constants.PROGRESS_KEY,Constants.STATUS),
-                    userId
-            );
+                    List.of(Constants.ISSUED_CERTIFICATES, Constants.PROGRESS_KEY, Constants.STATUS),
+                    userId);
 
             int certificatesFromExternalCourses = (int) externalCourseRecords.stream()
                     .filter(MapUtils::isNotEmpty)
@@ -1194,7 +1335,8 @@ public class ProfileServiceImpl implements ProfileService {
         String uri = serverConfig.getCommunityBaseUrl() + serverConfig.getCommunityPostCountApiUrl() + userId;
 
         try {
-            Map<String, Object> response = (Map<String, Object>) requestHandlerService.fetchUsingGetWithHeadersProfile(uri, null);
+            Map<String, Object> response = (Map<String, Object>) requestHandlerService
+                    .fetchUsingGetWithHeadersProfile(uri, null);
 
             return Optional.ofNullable(response)
                     .filter(MapUtils::isNotEmpty)
@@ -1212,10 +1354,12 @@ public class ProfileServiceImpl implements ProfileService {
     }
 
     public List<String> getUserRoles(String userId, String rootOrgId) {
-        List<Map<String, Object>> userRoleList = cassandraOperation.getRecordsByPropertiesByKey(
-                Constants.KEYSPACE_SUNBIRD, Constants.USER_ROLES,
-                Map.of(Constants.USERID_KEY, userId), List.of(Constants.ROLE, Constants.SCOPE), userId
-        );
+        List<Map<String, Object>> userRoleList = readUserRolesFromSharedCache(userId);
+        if (userRoleList == null) {
+            userRoleList = cassandraOperation.getRecordsByPropertiesByKey(
+                    Constants.KEYSPACE_SUNBIRD, Constants.USER_ROLES,
+                    Map.of(Constants.USERID_KEY, userId), List.of(Constants.ROLE, Constants.SCOPE), userId);
+        }
         return userRoleList.stream()
                 .map(userRoleObj -> {
                     Object userRoleScope = userRoleObj.get(Constants.SCOPE);
@@ -1231,7 +1375,8 @@ public class ProfileServiceImpl implements ProfileService {
                             return null;
                         }
                     }
-                    if (!scopes.isEmpty() && scopes.stream().allMatch(scope -> rootOrgId.equals(scope.get(Constants.ORGANISATION_ID)))) {
+                    if (!scopes.isEmpty() && scopes.stream()
+                            .allMatch(scope -> rootOrgId.equals(scope.get(Constants.ORGANISATION_ID)))) {
                         return (String) userRoleObj.get(Constants.ROLE);
                     }
                     return null;
@@ -1241,7 +1386,8 @@ public class ProfileServiceImpl implements ProfileService {
                 .toList();
     }
 
-    private void mergeAndSortByIssuedDateOrTitle(List<Map<String, Object>> existingList, List<Map<String, Object>> newList) {
+    private void mergeAndSortByIssuedDateOrTitle(List<Map<String, Object>> existingList,
+            List<Map<String, Object>> newList) {
         List<Map<String, Object>> merged = Stream.concat(existingList.stream(), newList.stream())
                 .sorted(this::compareByIssuedDateOrTitle)
                 .toList();
@@ -1265,9 +1411,12 @@ public class ProfileServiceImpl implements ProfileService {
     }
 
     private int compareByTitle(String titleA, String titleB) {
-        if (titleA == null && titleB == null) return 0;
-        if (titleA == null) return 1;
-        if (titleB == null) return -1;
+        if (titleA == null && titleB == null)
+            return 0;
+        if (titleA == null)
+            return 1;
+        if (titleB == null)
+            return -1;
         return titleA.compareToIgnoreCase(titleB);
     }
 
@@ -1286,7 +1435,7 @@ public class ProfileServiceImpl implements ProfileService {
      * Updates additional fields for a user in an organization
      */
     @Override
-    public ApiResponse updateAdditionalFields(Map<String, Object> request,String orgId, String authToken) {
+    public ApiResponse updateAdditionalFields(Map<String, Object> request, String orgId, String authToken) {
         ApiResponse response = ProjectUtil.createDefaultResponse("api.update.additionalFields");
         String userIdFromToken = accessTokenValidator.fetchUserIdFromAccessToken(authToken);
 
@@ -1303,13 +1452,14 @@ public class ProfileServiceImpl implements ProfileService {
 
         String userId = (String) request.get(Constants.USER_ID);
         String organisationId = (String) request.get(Constants.ORGANISATION_ID);
-        List<Map<String, Object>> customFieldValues = (List<Map<String, Object>>) request.get(Constants.CUSTOM_FIELD_VALUES);
+        List<Map<String, Object>> customFieldValues = (List<Map<String, Object>>) request
+                .get(Constants.CUSTOM_FIELD_VALUES);
 
         if (!StringUtils.equalsIgnoreCase(userIdFromToken, userId)) {
             ProjectUtil.errorResponse(response, "User ID in token does not match request", HttpStatus.UNAUTHORIZED);
             return response;
         }
-        if(!StringUtils.equalsIgnoreCase(organisationId,orgId)){
+        if (!StringUtils.equalsIgnoreCase(organisationId, orgId)) {
             ProjectUtil.errorResponse(response, Constants.INVALID_ORGID, HttpStatus.UNAUTHORIZED);
             return response;
         }
@@ -1319,10 +1469,12 @@ public class ProfileServiceImpl implements ProfileService {
         try {
             List<Map<String, Object>> existingData = getExistingContextData(userId, contextType);
 
-            List<Map<String, Object>> restructuredData = restructureByOrgId(existingData, organisationId, customFieldValues);
+            List<Map<String, Object>> restructuredData = restructureByOrgId(existingData, organisationId,
+                    customFieldValues);
 
             if (!saveContextData(userId, contextType, restructuredData)) {
-                ProjectUtil.errorResponse(response, "Failed to save additional fields", HttpStatus.INTERNAL_SERVER_ERROR);
+                ProjectUtil.errorResponse(response, "Failed to save additional fields",
+                        HttpStatus.INTERNAL_SERVER_ERROR);
                 return response;
             }
 
@@ -1331,7 +1483,8 @@ public class ProfileServiceImpl implements ProfileService {
             boolean updated = esUtilService.updateUserOrgCustomFields(userId, organisationId, esOrgCustomFields);
 
             if (!updated) {
-                ProjectUtil.errorResponse(response, "Failed to update orgCustomFields in ES", HttpStatus.INTERNAL_SERVER_ERROR);
+                ProjectUtil.errorResponse(response, "Failed to update orgCustomFields in ES",
+                        HttpStatus.INTERNAL_SERVER_ERROR);
                 return response;
             }
 
@@ -1357,8 +1510,8 @@ public class ProfileServiceImpl implements ProfileService {
         }
 
         String organisationId = (String) request.get(Constants.ORGANISATION_ID);
-        List<Map<String, Object>> customFieldValues =
-                (List<Map<String, Object>>) request.get(Constants.CUSTOM_FIELD_VALUES);
+        List<Map<String, Object>> customFieldValues = (List<Map<String, Object>>) request
+                .get(Constants.CUSTOM_FIELD_VALUES);
 
         for (Map<String, Object> field : customFieldValues) {
             String fieldError = validateSingleCustomField(field, organisationId);
@@ -1382,7 +1535,8 @@ public class ProfileServiceImpl implements ProfileService {
             errList.add(Constants.ORGANISATION_ID);
         }
 
-        List<Map<String, Object>> customFieldValues = (List<Map<String, Object>>) request.get(Constants.CUSTOM_FIELD_VALUES);
+        List<Map<String, Object>> customFieldValues = (List<Map<String, Object>>) request
+                .get(Constants.CUSTOM_FIELD_VALUES);
         if (CollectionUtils.isEmpty(customFieldValues)) {
             errList.add(Constants.CUSTOM_FIELD_VALUES);
         }
@@ -1524,7 +1678,8 @@ public class ProfileServiceImpl implements ProfileService {
     }
 
     /**
-     * Validates each value against the hierarchical (parent/child) master list definition.
+     * Validates each value against the hierarchical (parent/child) master list
+     * definition.
      */
     private String validateMasterListHierarchy(List<Map<String, Object>> sortedValues, JsonNode customFieldData) {
         // Track parent node for hierarchical validation across iterations
@@ -1593,8 +1748,8 @@ public class ProfileServiceImpl implements ProfileService {
      * Restructures data to group by organization ID
      */
     private List<Map<String, Object>> restructureByOrgId(List<Map<String, Object>> existingData,
-                                                         String currentOrgId,
-                                                         List<Map<String, Object>> newCustomFieldValues) {
+            String currentOrgId,
+            List<Map<String, Object>> newCustomFieldValues) {
 
         Map<String, List<Map<String, Object>>> orgMap = new HashMap<>();
         for (Map<String, Object> item : existingData) {
@@ -1634,7 +1789,7 @@ public class ProfileServiceImpl implements ProfileService {
     }
 
     @Override
-    public ApiResponse getAdditionalFieldsByOrg(String userId, String orgId, String authToken,boolean userOrAdmin) {
+    public ApiResponse getAdditionalFieldsByOrg(String userId, String orgId, String authToken, boolean userOrAdmin) {
         ApiResponse response = ProjectUtil.createDefaultResponse("api.get.additionalFieldsByOrg");
         String userIdFromToken = accessTokenValidator.fetchUserIdFromAccessToken(authToken);
 
@@ -1649,7 +1804,6 @@ public class ProfileServiceImpl implements ProfileService {
             ProjectUtil.errorResponse(response, INVALID_USER_ID_MSG, HttpStatus.UNAUTHORIZED);
             return response;
         }
-
 
         try {
             String contextType = Constants.ORG_ADDITIONAL_PROPERTIES;
@@ -1684,7 +1838,8 @@ public class ProfileServiceImpl implements ProfileService {
         List<Map<String, Object>> result = new ArrayList<>();
         for (Map<String, Object> orgEntry : restructuredData) {
             String orgId = (String) orgEntry.get(Constants.ORGANISATION_ID);
-            List<Map<String, Object>> customFieldValues = (List<Map<String, Object>>) orgEntry.get(Constants.CUSTOM_FIELD_VALUES);
+            List<Map<String, Object>> customFieldValues = (List<Map<String, Object>>) orgEntry
+                    .get(Constants.CUSTOM_FIELD_VALUES);
             List<Map<String, Object>> fields = new ArrayList<>();
 
             for (Map<String, Object> field : customFieldValues) {
@@ -1720,11 +1875,12 @@ public class ProfileServiceImpl implements ProfileService {
                 return Integer.parseInt(cachedValue);
             }
 
-            List<Map<String, Object>> records = cassandraOperation.getRecordsByPropertiesByKey(Constants.KEYSPACE_SUNBIRD_COURSES,Constants.USER_BADGE_LOOKUP_TABLE,
+            List<Map<String, Object>> records = cassandraOperation.getRecordsByPropertiesByKey(
+                    Constants.KEYSPACE_SUNBIRD_COURSES, Constants.USER_BADGE_LOOKUP_TABLE,
                     Map.of(Constants.USERID_KEY, userId), List.of(Constants.COURSE_ID), userId);
             int totalPoints = 0;
-            if(!CollectionUtils.isEmpty(records)){
-                totalPoints= records.size();
+            if (!CollectionUtils.isEmpty(records)) {
+                totalPoints = records.size();
             }
             cacheService.putCache(redisKey, totalPoints, serverConfig.getBadgeCountRedisTtl());
             return totalPoints;
@@ -1762,7 +1918,7 @@ public class ProfileServiceImpl implements ProfileService {
     }
 
     private void assignNextServiceHistoryIndexes(List<Map<String, Object>> existingList,
-                                                 List<Map<String, Object>> newEntries) {
+            List<Map<String, Object>> newEntries) {
         if (CollectionUtils.isEmpty(newEntries)) {
             return;
         }

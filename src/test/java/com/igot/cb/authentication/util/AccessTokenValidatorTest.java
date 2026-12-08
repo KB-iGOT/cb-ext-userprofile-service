@@ -55,7 +55,8 @@ public class AccessTokenValidatorTest {
     /**
      * Tests the checkIss method with a non-matching issuer.
      * This test verifies that the method returns false when the issuer
-     * does not match the expected realm URL, as explicitly handled in the method implementation.
+     * does not match the expected realm URL, as explicitly handled in the method
+     * implementation.
      */
     @Test
     public void testCheckIssWithNonMatchingIssuer() {
@@ -64,9 +65,12 @@ public class AccessTokenValidatorTest {
     }
 
     /**
-     * Shared assertion for fetchUserIdFromAccessToken(String) scenarios that are all
-     * expected to return null, regardless of why (exception, null input, unauthorized).
-     * Used in place of three near-identical @Test methods (SonarQube S5976) since this
+     * Shared assertion for fetchUserIdFromAccessToken(String) scenarios that are
+     * all
+     * expected to return null, regardless of why (exception, null input,
+     * unauthorized).
+     * Used in place of three near-identical @Test methods (SonarQube S5976) since
+     * this
      * class is JUnit 4 (@RunWith(MockitoJUnitRunner.class)) and cannot mix in a
      * @RunWith(Parameterized.class) runner.
      */
@@ -87,7 +91,8 @@ public class AccessTokenValidatorTest {
 
     /**
      * Test fetching user ID from a null access token.
-     * This test verifies that the method returns null when given a null access token,
+     * This test verifies that the method returns null when given a null access
+     * token,
      * as explicitly handled in the method implementation.
      */
     @Test
@@ -97,7 +102,8 @@ public class AccessTokenValidatorTest {
 
     /**
      * Test fetching user ID from an access token that results in UNAUTHORIZED.
-     * This test verifies that the method returns null when the verifyUserToken method
+     * This test verifies that the method returns null when the verifyUserToken
+     * method
      * returns UNAUTHORIZED, as explicitly handled in the method implementation.
      */
     @Test
@@ -122,8 +128,10 @@ public class AccessTokenValidatorTest {
     }
 
     /**
-     * Tests the checkIss method when the REALM_URL is blank or doesn't match the provided issuer.
-     * This test verifies that the method returns false when the issuer doesn't match the expected realm URL.
+     * Tests the checkIss method when the REALM_URL is blank or doesn't match the
+     * provided issuer.
+     * This test verifies that the method returns false when the issuer doesn't
+     * match the expected realm URL.
      */
     @Test
     public void test_checkIss_whenIssuerDoesNotMatchRealmUrl() {
@@ -134,7 +142,8 @@ public class AccessTokenValidatorTest {
 
     /**
      * Test case for checkIss method when the issuer matches the realm URL.
-     * This test verifies that the checkIss method returns true when given a valid issuer
+     * This test verifies that the checkIss method returns true when given a valid
+     * issuer
      * that matches the predefined realm URL.
      */
     @Test
@@ -147,9 +156,9 @@ public class AccessTokenValidatorTest {
         assertTrue(result);
     }
 
-
     /**
-     * Test case for fetchUserIdFromAccessToken method when the access token is not null
+     * Test case for fetchUserIdFromAccessToken method when the access token is not
+     * null
      * and the verifyUserToken method returns UNAUTHORIZED.
      * Expected behavior: The method should return null.
      */
@@ -166,8 +175,10 @@ public class AccessTokenValidatorTest {
     }
 
     /**
-     * Tests the fetchUserIdFromAccessToken method when a valid access token is provided.
-     * This test verifies that the method returns a non-null user ID when the access token is valid
+     * Tests the fetchUserIdFromAccessToken method when a valid access token is
+     * provided.
+     * This test verifies that the method returns a non-null user ID when the access
+     * token is valid
      * and the verifyUserToken method returns a valid user ID.
      */
     @Test
@@ -185,7 +196,8 @@ public class AccessTokenValidatorTest {
 
     /**
      * Test case for fetchUserIdFromAccessToken method when accessToken is null.
-     * This test verifies that the method returns null when the input accessToken is null.
+     * This test verifies that the method returns null when the input accessToken is
+     * null.
      */
     @Test
     public void test_fetchUserIdFromAccessToken_whenAccessTokenIsNull() {
@@ -196,8 +208,10 @@ public class AccessTokenValidatorTest {
 
     /**
      * Tests the validateToken method with an invalid token format.
-     * This test verifies that when a token with less than three elements is provided,
-     * the method returns an empty map due to the IllegalArgumentException being caught.
+     * This test verifies that when a token with less than three elements is
+     * provided,
+     * the method returns an empty map due to the IllegalArgumentException being
+     * caught.
      */
     @Test
     public void test_validateToken_invalidTokenFormat() {
@@ -252,10 +266,10 @@ public class AccessTokenValidatorTest {
         assertEquals("value2", result.get("key2"));
     }
 
-
     /**
      * Test case for validateToken method when the token is valid but expired.
-     * This test verifies that an empty map is returned when the token has a valid format and signature,
+     * This test verifies that an empty map is returned when the token has a valid
+     * format and signature,
      * but has expired according to its expiration time.
      */
     @Test
@@ -277,7 +291,8 @@ public class AccessTokenValidatorTest {
     }
 
     /**
-     * Shared assertion for verifyUserToken(String) scenarios that are all expected to
+     * Shared assertion for verifyUserToken(String) scenarios that are all expected
+     * to
      * return UNAUTHORIZED (empty, malformed, or null token). Used in place of three
      * near-identical @Test methods (SonarQube S5976) since this class is JUnit 4
      * (@RunWith(MockitoJUnitRunner.class)) and cannot mix in a
@@ -291,7 +306,8 @@ public class AccessTokenValidatorTest {
 
     /**
      * Test verifyUserToken with an empty token.
-     * This test verifies that an empty token is treated as invalid and returns UNAUTHORIZED.
+     * This test verifies that an empty token is treated as invalid and returns
+     * UNAUTHORIZED.
      */
     @Test
     public void test_verifyUserToken_emptyToken() {
@@ -300,13 +316,13 @@ public class AccessTokenValidatorTest {
 
     /**
      * Test verifyUserToken with an invalid token format.
-     * This test checks if the method handles tokens with invalid format by returning UNAUTHORIZED.
+     * This test checks if the method handles tokens with invalid format by
+     * returning UNAUTHORIZED.
      */
     @Test
     public void test_verifyUserToken_invalidTokenFormat() {
         assertVerifyUserTokenReturnsUnauthorized("invalid.token");
     }
-
 
     /**
      * Test verifyUserToken with a null token.
@@ -318,8 +334,10 @@ public class AccessTokenValidatorTest {
     }
 
     /**
-     * Test case for verifyUserToken method when the token is valid and contains a valid user ID.
-     * This test covers the path where the payload is not empty, the issuer is valid,
+     * Test case for verifyUserToken method when the token is valid and contains a
+     * valid user ID.
+     * This test covers the path where the payload is not empty, the issuer is
+     * valid,
      * and the user ID is not blank.
      */
     @Test
@@ -339,7 +357,8 @@ public class AccessTokenValidatorTest {
      * Test case for verifyUserToken when the payload is not empty, issuer is valid,
      * but the userId is blank.
      * <p>
-     * This test verifies that when a token with a non-empty payload and valid issuer
+     * This test verifies that when a token with a non-empty payload and valid
+     * issuer
      * is provided, but the userId (SUB) in the payload is blank, the method should
      * return the UNAUTHORIZED constant.
      */
@@ -378,8 +397,7 @@ public class AccessTokenValidatorTest {
                     eq(payload),
                     eq(mockSignatureBytes),
                     eq(mockPublicKey),
-                    eq(Constants.SHA_256_WITH_RSA)
-            )).thenReturn(true);
+                    eq(Constants.SHA_256_WITH_RSA))).thenReturn(true);
             Map<String, Object> result = spyValidator.processToken(token, headerData, payload, signature, body);
             assertNotNull(result);
             assertFalse(result.isEmpty());
@@ -409,8 +427,7 @@ public class AccessTokenValidatorTest {
                     eq(payload),
                     eq(mockSignatureBytes),
                     eq(mockPublicKey),
-                    eq(Constants.SHA_256_WITH_RSA)
-            )).thenReturn(true);
+                    eq(Constants.SHA_256_WITH_RSA))).thenReturn(true);
             Map<String, Object> result = spyValidator.processToken(token, headerData, payload, signature, body);
             assertNotNull(result);
             assertTrue(result.isEmpty());
@@ -440,8 +457,7 @@ public class AccessTokenValidatorTest {
                     eq(payload),
                     eq(mockSignatureBytes),
                     eq(mockPublicKey),
-                    eq(Constants.SHA_256_WITH_RSA)
-            )).thenReturn(false);
+                    eq(Constants.SHA_256_WITH_RSA))).thenReturn(false);
             Map<String, Object> result = spyValidator.processToken(token, headerData, payload, signature, body);
             assertNotNull(result);
             assertTrue(result.isEmpty());
@@ -487,9 +503,12 @@ public class AccessTokenValidatorTest {
     }
 
     /**
-     * Covers the generic "catch (Exception ex)" branch of validateToken: header parses fine,
-     * but processToken throws a non-IOException/non-IllegalArgumentException (NullPointerException
-     * because the keyManager doesn't know the kid, so getPublicKey(...) returns null).
+     * Covers the generic "catch (Exception ex)" branch of validateToken: header
+     * parses fine,
+     * but processToken throws a non-IOException/non-IllegalArgumentException
+     * (NullPointerException
+     * because the keyManager doesn't know the kid, so getPublicKey(...) returns
+     * null).
      */
     @Test
     public void test_validateToken_unexpectedRuntimeException_returnsEmptyMap() throws Exception {
@@ -511,7 +530,8 @@ public class AccessTokenValidatorTest {
     }
 
     /**
-     * Covers the catch(Exception ex) branch inside verifyUserToken when validateToken throws.
+     * Covers the catch(Exception ex) branch inside verifyUserToken when
+     * validateToken throws.
      */
     @Test
     public void test_verifyUserToken_exceptionFromValidateToken_returnsUnauthorized() {
@@ -521,19 +541,8 @@ public class AccessTokenValidatorTest {
         assertEquals(Constants.UNAUTHORIZED, result);
     }
 
-    /**
-     * Covers the true branch of checkIss, where the issuer matches the computed REALM_URL.
-     */
-    @Test
-    public void test_checkIss_whenIssuerMatchesRealmUrl_returnsTrue() {
-        AccessTokenValidator validator = new AccessTokenValidator(keyManager);
-        String realmUrl = PropertiesCache.getInstance().getProperty(Constants.SSO_URL)
-                + "realms/" + PropertiesCache.getInstance().getProperty(Constants.SSO_REALM);
-        boolean result = validator.checkIss(realmUrl);
-        assertTrue(result);
-    }
-
-    // ==================== fetchUserIdFromAccessToken(String, ApiResponse) TESTS ====================
+    // ==================== fetchUserIdFromAccessToken(String, ApiResponse) TESTS
+    // ====================
 
     @Test
     public void test_fetchUserIdFromAccessTokenWithResponse_nullToken_returnsNull() {

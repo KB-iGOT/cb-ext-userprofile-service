@@ -65,7 +65,7 @@ class ProfileServiceImplTest {
     private final String userID = "user-123";
     private final String token = "dummy-token";
     private static final String CACHE_KEY = "user:competencies:user-123";
-    private final String [] contextType = {"contextA"};
+    private final String[] contextType = { "contextA" };
     private static final String REDIS_KEY = "user:extendedProfile:project:user-123";
 
     @Mock
@@ -74,13 +74,16 @@ class ProfileServiceImplTest {
     private OutboundRequestHandlerServiceImpl service;
 
     @BeforeEach
-     void setUp() {
+    void setUp() {
         MockitoAnnotations.openMocks(this);
         service = spy(new OutboundRequestHandlerServiceImpl(restTemplate));
         // @Spy @InjectMocks is unreliable for constructor-injected classes with many
-        // dependencies: when Mockito can't cleanly resolve every constructor parameter it
-        // silently falls back to constructing real (non-mocked) objects for ALL of them.
-        // Construct explicitly instead so every dependency is guaranteed to be the mock above.
+        // dependencies: when Mockito can't cleanly resolve every constructor parameter
+        // it
+        // silently falls back to constructing real (non-mocked) objects for ALL of
+        // them.
+        // Construct explicitly instead so every dependency is guaranteed to be the mock
+        // above.
         profileService = spy(new ProfileServiceImpl(
                 accessTokenValidator,
                 serverProperties,
@@ -91,13 +94,11 @@ class ProfileServiceImplTest {
                 requestHandlerService,
                 customFieldRepository,
                 esUtilService,
-                service
-        ));
+                service));
         ReflectionTestUtils.setField(
                 profileService,
                 "basicDetailsFilteredKeys",
-                "profileCompletionPercentage,karmaPoints,certificateCount,postCount"
-        );
+                "profileCompletionPercentage,karmaPoints,certificateCount,postCount");
     }
 
     static class TestContext {
@@ -120,33 +121,27 @@ class ProfileServiceImplTest {
                         List.of(
                                 new HashMap<>(Map.of("startDate", "2019-01-01T00:00:00Z", "dummyField", "dummyValue")),
                                 new HashMap<>(Map.of("startDate", "2023-06-15T00:00:00Z", "dummyField", "dummyValue")),
-                                new HashMap<>(Map.of("startDate", "2020-09-10T00:00:00Z", "dummyField", "dummyValue"))
-                        )
-                ),
+                                new HashMap<>(
+                                        Map.of("startDate", "2020-09-10T00:00:00Z", "dummyField", "dummyValue")))),
                 new TestContext(
                         Constants.ACHIEVEMENTS,
                         "issuedDate",
                         List.of(
                                 new HashMap<>(Map.of("issuedDate", "2019-01-01T00:00:00Z", "dummyField", "dummyValue")),
                                 new HashMap<>(Map.of("issuedDate", "2023-06-15T00:00:00Z", "dummyField", "dummyValue")),
-                                new HashMap<>(Map.of("issuedDate", "2020-09-10T00:00:00Z", "dummyField", "dummyValue"))
-                        )
-                ),
+                                new HashMap<>(
+                                        Map.of("issuedDate", "2020-09-10T00:00:00Z", "dummyField", "dummyValue")))),
                 new TestContext(
                         Constants.EDUCATION_QUALIFICATION,
                         "startYear",
                         List.of(
                                 new HashMap<>(Map.of("startYear", "2019", "dummyField", "dummyValue")),
                                 new HashMap<>(Map.of("startYear", "2023", "dummyField", "dummyValue")),
-                                new HashMap<>(Map.of("startYear", "2020", "dummyField", "dummyValue"))
-                        )
-                )
-        );
+                                new HashMap<>(Map.of("startYear", "2020", "dummyField", "dummyValue")))));
     }
 
-
     @Test
-     void testGetBasicProfile_invalidToken_returnsError() {
+    void testGetBasicProfile_invalidToken_returnsError() {
         when(accessTokenValidator.fetchUserIdFromAccessToken(token)).thenReturn(null);
 
         ApiResponse response = profileService.getBasicProfile(userID, token, false);
@@ -156,7 +151,7 @@ class ProfileServiceImplTest {
     }
 
     @Test
-     void testGetExtendedProfileSummary_noCache_fallsBackToDB() throws Exception {
+    void testGetExtendedProfileSummary_noCache_fallsBackToDB() throws Exception {
         String[] contextTypes = { "education" };
         List<Map<String, Object>> dataList = List.of(Map.of("field", "value"));
 
@@ -174,14 +169,14 @@ class ProfileServiceImplTest {
     }
 
     @Test
-     void testSaveExtendedProfile_validInput_shouldSucceed() {
+    void testSaveExtendedProfile_validInput_shouldSucceed() {
         Map<String, Object> data = new HashMap<>();
         data.put("field1", "value1");
         Map<String, Object> requestMap = new HashMap<>();
         requestMap.put(Constants.USER_ID_RQST, userID);
         requestMap.put("education", List.of(data));
 
-        Map<String, Object> request = new HashMap<>(); 
+        Map<String, Object> request = new HashMap<>();
         request.put(Constants.REQUEST, requestMap);
 
         ApiResponse mockResponse = new ApiResponse();
@@ -204,7 +199,7 @@ class ProfileServiceImplTest {
     }
 
     @Test
-     void testUpdateExtendedProfile_valid_shouldSucceed() throws Exception {
+    void testUpdateExtendedProfile_valid_shouldSucceed() throws Exception {
         String uuid = UUID.randomUUID().toString();
         Map<String, Object> incoming = new HashMap<>();
         incoming.put(Constants.UUID, uuid);
@@ -237,7 +232,7 @@ class ProfileServiceImplTest {
     }
 
     @Test
-     void testDeleteExtendedProfile_valid_shouldSucceed() throws Exception {
+    void testDeleteExtendedProfile_valid_shouldSucceed() throws Exception {
         String uuid = UUID.randomUUID().toString();
         Map<String, Object> deleteItem = Map.of(Constants.UUID, uuid);
         Map<String, Object> existingItem = Map.of(Constants.UUID, uuid, "key", "value");
@@ -265,7 +260,7 @@ class ProfileServiceImplTest {
     }
 
     @Test
-     void testReadFullExtendedProfile_fromCache_success() throws Exception {
+    void testReadFullExtendedProfile_fromCache_success() throws Exception {
         String localContextType = "education";
         List<Map<String, Object>> data = List.of(Map.of("degree", "MSc"));
 
@@ -281,7 +276,7 @@ class ProfileServiceImplTest {
 
     @ParameterizedTest
     @MethodSource("contextProvider")
-     void testSaveExtendedProfile_shouldSortByDateField(TestContext testContext) {
+    void testSaveExtendedProfile_shouldSortByDateField(TestContext testContext) {
         Map<String, Object> requestMap = new HashMap<>();
         requestMap.put(Constants.USER_ID_RQST, userID);
         requestMap.put(testContext.contextKey, testContext.testData);
@@ -293,7 +288,7 @@ class ProfileServiceImplTest {
         mockResponse.put(Constants.RESPONSE, Constants.SUCCESS);
 
         when(accessTokenValidator.fetchUserIdFromAccessToken(token)).thenReturn(userID);
-        when(serverProperties.getContextType()).thenReturn(new String[]{testContext.contextKey});
+        when(serverProperties.getContextType()).thenReturn(new String[] { testContext.contextKey });
         lenient().when(serverProperties.getEducationalQualificationMandatoryFields()).thenReturn("dummyField");
         lenient().when(serverProperties.getAchievementsMandatoryFields()).thenReturn("dummyField");
         lenient().when(serverProperties.getServiceHistoryMandatoryFields()).thenReturn("dummyField");
@@ -327,8 +322,7 @@ class ProfileServiceImplTest {
         Map<String, Object> dbRecord = Map.of(
                 Constants.ACTIVE, true,
                 Constants.STATUS, 1,
-                Constants.COURSE_ID, "course1"
-        );
+                Constants.COURSE_ID, "course1");
         when(cassandraOperation.getAllRecordsByPrimaryKey(any(), any(), any(), any(), anyInt()))
                 .thenReturn(List.of(dbRecord));
 
@@ -337,8 +331,6 @@ class ProfileServiceImplTest {
         assertEquals(HttpStatus.NO_CONTENT, response.getResponseCode());
         assertEquals("No competencies found for user.", response.getParams().getErrMsg());
     }
-
-
 
     @Test
     void testGetCourseMetadataBatched_emptyOrInvalidJson() throws IOException {
@@ -349,7 +341,6 @@ class ProfileServiceImplTest {
         Map<String, Map<String, Object>> result = profileService.getCourseMetadataBatched(courseIds, 10, List.of("a"));
         assertTrue(result.isEmpty());
     }
-
 
     @Test
     void testListCompetencies_cacheHit() {
@@ -396,9 +387,7 @@ class ProfileServiceImplTest {
                 "data", List.of(
                         Map.of("a", 1),
                         Map.of("b", 2),
-                        Map.of("c", 3)
-                )
-        ));
+                        Map.of("c", 3))));
         when(objectMapper.readValue(cachedJson, Map.class)).thenReturn(fullMap);
 
         ApiResponse response = profileService.getExtendedProfileSummary(userID, token);
@@ -464,6 +453,65 @@ class ProfileServiceImplTest {
     }
 
     @Test
+    void testGetExtendedProfileSummaryForAdmin_blankUserId_returnsBadRequest() {
+        ApiResponse response = profileService.getExtendedProfileSummaryForAdmin(" ");
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getResponseCode());
+        assertEquals("userId cannot be empty", response.getParams().getErrMsg());
+        verifyNoInteractions(accessTokenValidator);
+    }
+
+    @Test
+    void testGetExtendedProfileSummaryForAdmin_cacheHit_returnsLimitedSummary() throws Exception {
+        String redisKey = "user:extendedProfile:all:user-123";
+        String cachedJson = "{\"contextA\":{\"count\":3,\"data\":[{\"a\":1},{\"b\":2},{\"c\":3}]}}";
+        when(cacheService.getCache(redisKey)).thenReturn(cachedJson);
+
+        Map<String, Object> fullMap = Map.of("contextA", Map.of(
+                "count", 3,
+                "data", List.of(Map.of("a", 1), Map.of("b", 2), Map.of("c", 3))));
+        when(objectMapper.readValue(cachedJson, Map.class)).thenReturn(fullMap);
+
+        ApiResponse response = profileService.getExtendedProfileSummaryForAdmin(userID);
+
+        assertEquals(HttpStatus.OK, response.getResponseCode());
+        assertNotNull(response.get(Constants.RESPONSE));
+        verifyNoInteractions(accessTokenValidator);
+    }
+
+    @Test
+    void testGetExtendedProfileSummaryForAdmin_noCache_fallsBackToDB() throws Exception {
+        when(cacheService.getCache(anyString())).thenReturn(null);
+        when(serverProperties.getContextType()).thenReturn(contextType);
+
+        String contextJson = "[{\"a\":1}]";
+        List<Map<String, Object>> records = List.of(Map.of(Constants.CONTEXT_DATA, contextJson));
+        when(cassandraOperation.getRecordsByPropertiesByKey(any(), any(), any(), any(), any()))
+                .thenReturn(records);
+        when(projectUtil.parseListOfMap(contextJson)).thenReturn(List.of(Map.of("a", 1)));
+
+        ApiResponse response = profileService.getExtendedProfileSummaryForAdmin(userID);
+
+        assertEquals(HttpStatus.OK, response.getResponseCode());
+        assertNotNull(response.get(Constants.RESPONSE));
+        verifyNoInteractions(accessTokenValidator);
+    }
+
+    @Test
+    void testGetExtendedProfileSummaryForAdmin_emptyData_returnsNoContent() {
+        when(cacheService.getCache(anyString())).thenReturn(null);
+        when(serverProperties.getContextType()).thenReturn(contextType);
+        when(cassandraOperation.getRecordsByPropertiesByKey(any(), any(), any(), any(), any()))
+                .thenReturn(Collections.emptyList());
+
+        ApiResponse response = profileService.getExtendedProfileSummaryForAdmin(userID);
+
+        assertEquals(HttpStatus.NO_CONTENT, response.getResponseCode());
+        assertEquals("No data found for user.", response.getParams().getErrMsg());
+        verifyNoInteractions(accessTokenValidator);
+    }
+
+    @Test
     void testInvalidToken() {
         when(accessTokenValidator.fetchUserIdFromAccessToken(token)).thenReturn(null);
 
@@ -505,7 +553,8 @@ class ProfileServiceImplTest {
         ApiResponse response = profileService.readFullExtendedProfile(userID, Arrays.toString(contextType), token);
 
         assertEquals(HttpStatus.OK, response.getResponseCode());
-        assertEquals(parsedList.size(), ((Map<?, ?>) response.getResult().get(Constants.RESPONSE)).get(Constants.COUNT));
+        assertEquals(parsedList.size(),
+                ((Map<?, ?>) response.getResult().get(Constants.RESPONSE)).get(Constants.COUNT));
     }
 
     @Test
@@ -577,7 +626,8 @@ class ProfileServiceImplTest {
     // Use reflection to test private methods:
     @Test
     void testBuildCacheKey() throws Exception {
-        Method method = ProfileServiceImpl.class.getDeclaredMethod("buildCacheKey", String.class, String.class, String.class);
+        Method method = ProfileServiceImpl.class.getDeclaredMethod("buildCacheKey", String.class, String.class,
+                String.class);
         method.setAccessible(true);
         String key = (String) method.invoke(profileService, "user", "basicProfile", "u123");
         assertEquals("user:basicProfile:u123", key);
@@ -601,7 +651,6 @@ class ProfileServiceImplTest {
         assertEquals(HttpStatus.BAD_REQUEST, response.getResponseCode());
         assertEquals("Invalid UserId in the request", response.getParams().getErrMsg());
     }
-
 
     @Test
     void testSaveExtendedProfile_invalidUserId1() {
@@ -628,7 +677,7 @@ class ProfileServiceImplTest {
         req.put(Constants.REQUEST, inner);
 
         when(accessTokenValidator.fetchUserIdFromAccessToken(anyString())).thenReturn(userID);
-        when(serverProperties.getContextType()).thenReturn(new String[] {"validContext"});
+        when(serverProperties.getContextType()).thenReturn(new String[] { "validContext" });
 
         ApiResponse response = profileService.saveExtendedProfile(req, "token");
 
@@ -657,7 +706,7 @@ class ProfileServiceImplTest {
         Map<String, Object> req = Map.of(Constants.REQUEST, requestData);
 
         when(accessTokenValidator.fetchUserIdFromAccessToken(anyString())).thenReturn(userID);
-        when(serverProperties.getContextType()).thenReturn(new String[] {"contextA"});
+        when(serverProperties.getContextType()).thenReturn(new String[] { "contextA" });
 
         ApiResponse response = profileService.saveExtendedProfile(req, "token");
 
@@ -665,7 +714,7 @@ class ProfileServiceImplTest {
     }
 
     @Test
-     void testSaveExtendedProfile_ValidationFailure_ReturnsBadRequest() {
+    void testSaveExtendedProfile_ValidationFailure_ReturnsBadRequest() {
         String userId = "user-123";
         String userToken = "valid-token";
         Map<String, Object> educationItem = new HashMap<>();
@@ -676,7 +725,7 @@ class ProfileServiceImplTest {
         Map<String, Object> request = new HashMap<>();
         request.put(Constants.REQUEST, requestData);
         when(accessTokenValidator.fetchUserIdFromAccessToken(userToken)).thenReturn(userId);
-        when(serverProperties.getContextType()).thenReturn(new String[]{Constants.EDUCATIONAL_QUALIFICATIONS});
+        when(serverProperties.getContextType()).thenReturn(new String[] { Constants.EDUCATIONAL_QUALIFICATIONS });
         when(serverProperties.getEducationalQualificationMandatoryFields()).thenReturn("degree,institute");
         when(serverProperties.getAchievementsMandatoryFields()).thenReturn("");
         when(serverProperties.getServiceHistoryMandatoryFields()).thenReturn("");
@@ -688,7 +737,7 @@ class ProfileServiceImplTest {
     }
 
     @Test
-     void testSaveExtendedProfile_EmptyIncomingList_SkipsProcessingAndReturnsSuccess() {
+    void testSaveExtendedProfile_EmptyIncomingList_SkipsProcessingAndReturnsSuccess() {
         String userId = "user-123";
         String userToken = "valid-token";
         Map<String, Object> requestData = new HashMap<>();
@@ -700,7 +749,7 @@ class ProfileServiceImplTest {
         Map<String, Object> request = new HashMap<>();
         request.put(Constants.REQUEST, requestData);
         when(accessTokenValidator.fetchUserIdFromAccessToken(userToken)).thenReturn(userId);
-        when(serverProperties.getContextType()).thenReturn(new String[]{
+        when(serverProperties.getContextType()).thenReturn(new String[] {
                 Constants.EDUCATIONAL_QUALIFICATIONS, "otherContextType"
         });
         when(serverProperties.getEducationalQualificationMandatoryFields()).thenReturn("degree,institute");
@@ -718,18 +767,16 @@ class ProfileServiceImplTest {
                 eq(Constants.KEYSPACE_SUNBIRD),
                 eq(Constants.TABLE_USER_EXTENDED_PROFILE),
                 argThat(map -> map.containsKey(Constants.CONTEXT_TYPE) &&
-                        map.get(Constants.CONTEXT_TYPE).equals(Constants.EDUCATIONAL_QUALIFICATIONS))
-        );
+                        map.get(Constants.CONTEXT_TYPE).equals(Constants.EDUCATIONAL_QUALIFICATIONS)));
         verify(cassandraOperation, atLeastOnce()).insertRecord(
                 eq(Constants.KEYSPACE_SUNBIRD),
                 eq(Constants.TABLE_USER_EXTENDED_PROFILE),
                 argThat(map -> map.containsKey(Constants.CONTEXT_TYPE) &&
-                        map.get(Constants.CONTEXT_TYPE).equals("otherContextType"))
-        );
+                        map.get(Constants.CONTEXT_TYPE).equals("otherContextType")));
     }
 
     @Test
-     void testSaveExtendedProfile_SaveContextDataFails_ReturnsError(){
+    void testSaveExtendedProfile_SaveContextDataFails_ReturnsError() {
         String userId = "user-123";
         String userToken = "valid-token";
         String localContextType = Constants.EDUCATIONAL_QUALIFICATIONS;
@@ -742,7 +789,7 @@ class ProfileServiceImplTest {
         Map<String, Object> request = new HashMap<>();
         request.put(Constants.REQUEST, requestData);
         when(accessTokenValidator.fetchUserIdFromAccessToken(userToken)).thenReturn(userId);
-        when(serverProperties.getContextType()).thenReturn(new String[]{localContextType});
+        when(serverProperties.getContextType()).thenReturn(new String[] { localContextType });
         when(serverProperties.getEducationalQualificationMandatoryFields()).thenReturn("degree,institute");
         when(serverProperties.getAchievementsMandatoryFields()).thenReturn("");
         when(serverProperties.getServiceHistoryMandatoryFields()).thenReturn("");
@@ -760,14 +807,13 @@ class ProfileServiceImplTest {
         verify(cassandraOperation).insertRecord(
                 eq(Constants.KEYSPACE_SUNBIRD),
                 eq(Constants.TABLE_USER_EXTENDED_PROFILE),
-                argThat(map -> map.get(Constants.CONTEXT_TYPE).equals(localContextType))
-        );
+                argThat(map -> map.get(Constants.CONTEXT_TYPE).equals(localContextType)));
     }
 
     @Test
-     void testSaveExtendedProfile_UserIdMismatchWithToken_ReturnsBadRequest() {
-        String tokenUserId = "token-user-123";  // User ID from token
-        String requestUserId = "request-user-456";  // Different user ID in request
+    void testSaveExtendedProfile_UserIdMismatchWithToken_ReturnsBadRequest() {
+        String tokenUserId = "token-user-123"; // User ID from token
+        String requestUserId = "request-user-456"; // Different user ID in request
         String userToken = "some-token";
         Map<String, Object> requestData = new HashMap<>();
         requestData.put(Constants.USER_ID_RQST, requestUserId);
@@ -788,8 +834,8 @@ class ProfileServiceImplTest {
         String userToken = "valid-token";
         Map<String, Object> requestData = new HashMap<>();
         requestData.put(Constants.USER_ID_RQST, userId);
-        requestData.put(Constants.EDUCATIONAL_QUALIFICATIONS, Collections.emptyList());  // Empty list
-        requestData.put(Constants.SERVICE_HISTORY, null);  // Null list
+        requestData.put(Constants.EDUCATIONAL_QUALIFICATIONS, Collections.emptyList()); // Empty list
+        requestData.put(Constants.SERVICE_HISTORY, null); // Null list
         Map<String, Object> achievementItem = new HashMap<>();
         achievementItem.put("title", "Achievement 1");
         achievementItem.put("issuer", "Issuer 1");
@@ -797,7 +843,7 @@ class ProfileServiceImplTest {
         Map<String, Object> request = new HashMap<>();
         request.put(Constants.REQUEST, requestData);
         when(accessTokenValidator.fetchUserIdFromAccessToken(userToken)).thenReturn(userId);
-        when(serverProperties.getContextType()).thenReturn(new String[]{
+        when(serverProperties.getContextType()).thenReturn(new String[] {
                 Constants.EDUCATIONAL_QUALIFICATIONS,
                 Constants.SERVICE_HISTORY,
                 Constants.ACHIEVEMENTS
@@ -816,22 +862,19 @@ class ProfileServiceImplTest {
         verify(cassandraOperation, never()).insertRecord(
                 eq(Constants.KEYSPACE_SUNBIRD),
                 eq(Constants.TABLE_USER_EXTENDED_PROFILE),
-                argThat(map -> map.get(Constants.CONTEXT_TYPE).equals(Constants.EDUCATIONAL_QUALIFICATIONS))
-        );
+                argThat(map -> map.get(Constants.CONTEXT_TYPE).equals(Constants.EDUCATIONAL_QUALIFICATIONS)));
         verify(cassandraOperation, never()).insertRecord(
                 eq(Constants.KEYSPACE_SUNBIRD),
                 eq(Constants.TABLE_USER_EXTENDED_PROFILE),
-                argThat(map -> map.get(Constants.CONTEXT_TYPE).equals(Constants.SERVICE_HISTORY))
-        );
+                argThat(map -> map.get(Constants.CONTEXT_TYPE).equals(Constants.SERVICE_HISTORY)));
         verify(cassandraOperation).insertRecord(
                 eq(Constants.KEYSPACE_SUNBIRD),
                 eq(Constants.TABLE_USER_EXTENDED_PROFILE),
-                argThat(map -> map.get(Constants.CONTEXT_TYPE).equals(Constants.ACHIEVEMENTS))
-        );
+                argThat(map -> map.get(Constants.CONTEXT_TYPE).equals(Constants.ACHIEVEMENTS)));
     }
 
     @Test
-     void testUpdateExtendedProfile_FiltersOutItemsWithoutUuid() throws IOException {
+    void testUpdateExtendedProfile_FiltersOutItemsWithoutUuid() throws IOException {
         String userId = "user-123";
         String userToken = "valid-token";
         String localContextType = "education";
@@ -858,7 +901,7 @@ class ProfileServiceImplTest {
         Map<String, Object> request = new HashMap<>();
         request.put(Constants.REQUEST, requestData);
         when(accessTokenValidator.fetchUserIdFromAccessToken(userToken)).thenReturn(userId);
-        when(serverProperties.getContextType()).thenReturn(new String[]{localContextType});
+        when(serverProperties.getContextType()).thenReturn(new String[] { localContextType });
         when(cassandraOperation.getRecordsByPropertiesByKey(anyString(), anyString(), anyMap(), isNull(), isNull()))
                 .thenReturn(List.of(Map.of(Constants.CONTEXT_DATA, "[]")));
         when(projectUtil.parseListOfMap(anyString())).thenReturn(existingData);
@@ -884,7 +927,7 @@ class ProfileServiceImplTest {
     }
 
     @Test
-     void testUpdateExtendedProfile_InvalidUuid_ReturnsBadRequest() throws IOException {
+    void testUpdateExtendedProfile_InvalidUuid_ReturnsBadRequest() throws IOException {
         String userId = "user-123";
         String userToken = "valid-token";
         String localContextType = "education";
@@ -892,12 +935,10 @@ class ProfileServiceImplTest {
         List<Map<String, Object>> existingData = new ArrayList<>();
         existingData.add(Map.of(
                 Constants.UUID, "existing-uuid-1",
-                "degree", "Bachelor's"
-        ));
+                "degree", "Bachelor's"));
         existingData.add(Map.of(
                 Constants.UUID, "existing-uuid-2",
-                "degree", "Master's"
-        ));
+                "degree", "Master's"));
         Map<String, Object> updateItem = new HashMap<>();
         updateItem.put(Constants.UUID, nonExistentUuid);
         updateItem.put("degree", "PhD");
@@ -907,7 +948,7 @@ class ProfileServiceImplTest {
         Map<String, Object> request = new HashMap<>();
         request.put(Constants.REQUEST, requestData);
         when(accessTokenValidator.fetchUserIdFromAccessToken(userToken)).thenReturn(userId);
-        when(serverProperties.getContextType()).thenReturn(new String[]{localContextType});
+        when(serverProperties.getContextType()).thenReturn(new String[] { localContextType });
         when(cassandraOperation.getRecordsByPropertiesByKey(anyString(), anyString(), anyMap(), isNull(), isNull()))
                 .thenReturn(List.of(Map.of(Constants.CONTEXT_DATA, "[]")));
         when(projectUtil.parseListOfMap(anyString())).thenReturn(existingData);
@@ -919,7 +960,7 @@ class ProfileServiceImplTest {
     }
 
     @Test
-     void testUpdateExtendedProfile_SaveContextDataFails_ReturnsError() throws Exception {
+    void testUpdateExtendedProfile_SaveContextDataFails_ReturnsError() throws Exception {
         String userId = "user-123";
         String userToken = "valid-token";
         String localContextType = "education";
@@ -938,7 +979,7 @@ class ProfileServiceImplTest {
         Map<String, Object> request = new HashMap<>();
         request.put(Constants.REQUEST, requestData);
         when(accessTokenValidator.fetchUserIdFromAccessToken(userToken)).thenReturn(userId);
-        when(serverProperties.getContextType()).thenReturn(new String[]{localContextType});
+        when(serverProperties.getContextType()).thenReturn(new String[] { localContextType });
         when(cassandraOperation.getRecordsByPropertiesByKey(anyString(), anyString(), anyMap(), isNull(), isNull()))
                 .thenReturn(List.of(Map.of(Constants.CONTEXT_DATA, "[]")));
         when(projectUtil.parseListOfMap(anyString())).thenReturn(existingData);
@@ -952,12 +993,11 @@ class ProfileServiceImplTest {
         verify(cassandraOperation).insertRecord(
                 eq(Constants.KEYSPACE_SUNBIRD),
                 eq(Constants.TABLE_USER_EXTENDED_PROFILE),
-                argThat(map -> map.get(Constants.CONTEXT_TYPE).equals(localContextType))
-        );
+                argThat(map -> map.get(Constants.CONTEXT_TYPE).equals(localContextType)));
     }
 
     @Test
-     void testUpdateExtendedProfile_UserIdMismatch_ReturnsBadRequest() {
+    void testUpdateExtendedProfile_UserIdMismatch_ReturnsBadRequest() {
         String requestUserId = "user-123";
         String tokenUserId = "different-user-456";
         String userToken = "token-for-different-user";
@@ -971,33 +1011,34 @@ class ProfileServiceImplTest {
         assertEquals(Constants.FAILED, response.getParams().getStatus());
         assertEquals("Invalid UserId in the request", response.getParams().getErrMsg());
         verify(serverProperties, never()).getContextType();
-        verify(cassandraOperation, never()).getRecordsByPropertiesByKey(anyString(), anyString(), anyMap(), any(), any());
+        verify(cassandraOperation, never()).getRecordsByPropertiesByKey(anyString(), anyString(), anyMap(), any(),
+                any());
     }
 
-
     @Test
-     void testUpdateExtendedProfile_EmptyIncomingList_SkipsProcessing() {
+    void testUpdateExtendedProfile_EmptyIncomingList_SkipsProcessing() {
         String userId = "user-123";
         String userToken = "valid-token";
         String contextType1 = "education";
         String contextType2 = "workExperience";
         Map<String, Object> requestData = new HashMap<>();
         requestData.put(Constants.USER_ID_RQST, userId);
-        requestData.put(contextType1, Collections.emptyList());  // Empty list
-        requestData.put(contextType2, null);  // Null list
+        requestData.put(contextType1, Collections.emptyList()); // Empty list
+        requestData.put(contextType2, null); // Null list
         Map<String, Object> request = new HashMap<>();
         request.put(Constants.REQUEST, requestData);
         when(accessTokenValidator.fetchUserIdFromAccessToken(userToken)).thenReturn(userId);
-        when(serverProperties.getContextType()).thenReturn(new String[]{contextType1, contextType2});
+        when(serverProperties.getContextType()).thenReturn(new String[] { contextType1, contextType2 });
         ApiResponse response = profileService.updateExtendedProfile(request, userToken);
         assertEquals(HttpStatus.OK, response.getResponseCode());
         assertEquals(Constants.SUCCESS, response.get(Constants.RESPONSE));
-        verify(cassandraOperation, never()).getRecordsByPropertiesByKey(anyString(), anyString(), anyMap(), any(), any());
+        verify(cassandraOperation, never()).getRecordsByPropertiesByKey(anyString(), anyString(), anyMap(), any(),
+                any());
         verify(cassandraOperation, never()).insertRecord(anyString(), anyString(), anyMap());
     }
 
     @Test
-     void testUpdateExtendedProfile_NullUuid_ReturnsBadRequest() {
+    void testUpdateExtendedProfile_NullUuid_ReturnsBadRequest() {
         String userId = "user-123";
         String userToken = "valid-token";
         String localContextType = "education";
@@ -1009,7 +1050,7 @@ class ProfileServiceImplTest {
         Map<String, Object> request = new HashMap<>();
         request.put(Constants.REQUEST, requestData);
         when(accessTokenValidator.fetchUserIdFromAccessToken(userToken)).thenReturn(userId);
-        when(serverProperties.getContextType()).thenReturn(new String[]{localContextType});
+        when(serverProperties.getContextType()).thenReturn(new String[] { localContextType });
         when(cassandraOperation.getRecordsByPropertiesByKey(anyString(), anyString(), anyMap(), any(), any()))
                 .thenReturn(new ArrayList<>());
         ApiResponse response = profileService.updateExtendedProfile(request, userToken);
@@ -1021,7 +1062,7 @@ class ProfileServiceImplTest {
     }
 
     @Test
-     void testDeleteExtendedProfile_SaveContextDataFails_ReturnsError() throws Exception {
+    void testDeleteExtendedProfile_SaveContextDataFails_ReturnsError() throws Exception {
         String userId = "user-123";
         String userToken = "valid-token";
         String localContextType = "education";
@@ -1033,7 +1074,7 @@ class ProfileServiceImplTest {
         Map<String, Object> request = new HashMap<>();
         request.put(Constants.REQUEST, requestData);
         when(accessTokenValidator.fetchUserIdFromAccessToken(userToken)).thenReturn(userId);
-        when(serverProperties.getContextType()).thenReturn(new String[]{localContextType});
+        when(serverProperties.getContextType()).thenReturn(new String[] { localContextType });
         when(cassandraOperation.getRecordsByPropertiesByKey(anyString(), anyString(), anyMap(), any(), any()))
                 .thenReturn(List.of(Map.of(Constants.CONTEXT_DATA, "[]")));
         when(projectUtil.parseListOfMap(anyString()))
@@ -1048,16 +1089,15 @@ class ProfileServiceImplTest {
     }
 
     @Test
-     void testGetExtendedProfileSummary_CachePutThrowsException_LogsWarning() throws Exception {
+    void testGetExtendedProfileSummary_CachePutThrowsException_LogsWarning() throws Exception {
         String userId = "user-123";
         String userToken = "valid-token";
         String localContextType = "education";
-        when(serverProperties.getContextType()).thenReturn(new String[]{localContextType});
+        when(serverProperties.getContextType()).thenReturn(new String[] { localContextType });
         when(cassandraOperation.getRecordsByPropertiesByKey(anyString(), anyString(), anyMap(), any(), any()))
                 .thenReturn(List.of(Map.of(Constants.CONTEXT_DATA, "[{\"field\":\"value\"}]")));
         when(projectUtil.parseListOfMap(anyString())).thenReturn(
-                new ArrayList<>(List.of(new HashMap<>(Map.of("field", "value"))))
-        );
+                new ArrayList<>(List.of(new HashMap<>(Map.of("field", "value")))));
         when(accessTokenValidator.fetchUserIdFromAccessToken(userToken)).thenReturn(userId);
         doThrow(new RuntimeException("Cache error")).when(cacheService).putCache(anyString(), any());
         ApiResponse response = profileService.getExtendedProfileSummary(userId, userToken);
@@ -1094,11 +1134,12 @@ class ProfileServiceImplTest {
         Map<String, Object> request = new HashMap<>();
         request.put(Constants.REQUEST, requestData);
         when(accessTokenValidator.fetchUserIdFromAccessToken(userToken)).thenReturn(userId);
-        when(serverProperties.getContextType()).thenReturn(new String[]{contextType1, contextType2});
+        when(serverProperties.getContextType()).thenReturn(new String[] { contextType1, contextType2 });
         ApiResponse response = profileService.deleteExtendedProfile(request, userToken);
         assertEquals(HttpStatus.OK, response.getResponseCode());
         assertEquals(Constants.SUCCESS, response.get(Constants.RESPONSE));
-        verify(cassandraOperation, never()).getRecordsByPropertiesByKey(anyString(), anyString(), anyMap(), any(), any());
+        verify(cassandraOperation, never()).getRecordsByPropertiesByKey(anyString(), anyString(), anyMap(), any(),
+                any());
         verify(cassandraOperation, never()).insertRecord(anyString(), anyString(), anyMap());
         verify(cacheService, never()).putCache(anyString(), any());
     }
@@ -1119,10 +1160,10 @@ class ProfileServiceImplTest {
         assertEquals("No data found for user.", response.getParams().getErrMsg());
     }
 
-
     @Test
     void returnsValidCount() {
-        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         CbServerProperties serverConfig = mock(CbServerProperties.class);
         RequestHandlerServiceImpl localRequestHandlerService = mock(RequestHandlerServiceImpl.class);
         ReflectionTestUtils.setField(locaService, "serverConfig", serverConfig);
@@ -1141,7 +1182,8 @@ class ProfileServiceImplTest {
 
     @Test
     void returnsZeroOnNullResponse() {
-        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         CbServerProperties serverConfig = mock(CbServerProperties.class);
         RequestHandlerServiceImpl localRequestHandlerService = mock(RequestHandlerServiceImpl.class);
         ReflectionTestUtils.setField(localService, "serverConfig", serverConfig);
@@ -1156,7 +1198,8 @@ class ProfileServiceImplTest {
 
     @Test
     void returnsZeroOnMissingResult() {
-        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         CbServerProperties serverConfig = mock(CbServerProperties.class);
         RequestHandlerServiceImpl localRequestHandlerService = mock(RequestHandlerServiceImpl.class);
         ReflectionTestUtils.setField(locaService, "serverConfig", serverConfig);
@@ -1173,7 +1216,8 @@ class ProfileServiceImplTest {
 
     @Test
     void returnsZeroOnNonIntegerPostCount() {
-        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         CbServerProperties serverConfig = mock(CbServerProperties.class);
         RequestHandlerServiceImpl localRequestHandlerService = mock(RequestHandlerServiceImpl.class);
         ReflectionTestUtils.setField(locaService, "serverConfig", serverConfig);
@@ -1192,7 +1236,8 @@ class ProfileServiceImplTest {
 
     @Test
     void returnsZeroOnException() {
-        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         CbServerProperties serverConfig = mock(CbServerProperties.class);
         RequestHandlerServiceImpl localRequestHandlerService = mock(RequestHandlerServiceImpl.class);
         ReflectionTestUtils.setField(locaService, "serverConfig", serverConfig);
@@ -1207,7 +1252,8 @@ class ProfileServiceImplTest {
 
     @Test
     void testGetUserPostCount_cacheHit() {
-        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         ReflectionTestUtils.setField(localService, "cacheService", cacheService);
         when(cacheService.getCache("user:postCount_user1")).thenReturn("10");
         int count = ReflectionTestUtils.invokeMethod(localService, "getUserPostCount", "user1");
@@ -1218,7 +1264,8 @@ class ProfileServiceImplTest {
 
     @Test
     void testGetUserPostCount_cacheValueNotInteger_returnsZero() {
-        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         ReflectionTestUtils.setField(localService, "cacheService", cacheService);
         when(cacheService.getCache("user:postCount_user3")).thenReturn("not-a-number");
         int count = ReflectionTestUtils.invokeMethod(localService, "getUserPostCount", "user3");
@@ -1227,17 +1274,18 @@ class ProfileServiceImplTest {
 
     @Test
     void testGetUserPostCount_exception_returnsZero() {
-        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         ReflectionTestUtils.setField(locaService, "cacheService", cacheService);
         when(cacheService.getCache("user:postCount_user4")).thenThrow(new RuntimeException("Redis error"));
         int count = ReflectionTestUtils.invokeMethod(locaService, "getUserPostCount", "user4");
         assertEquals(0, count);
     }
 
-
     @Test
     void fetchFromDatabase_returnsNull_whenNoRecords() throws Exception {
-        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         CassandraOperation localCassandraOperation = mock(CassandraOperation.class);
         CbServerProperties serverConfig = mock(CbServerProperties.class);
         ProjectUtil localProjectUtil = mock(ProjectUtil.class);
@@ -1260,16 +1308,20 @@ class ProfileServiceImplTest {
         assertNotNull(result);
         assertTrue(result.isEmpty());
         // Regression guard: this map is passed straight into
-        // UserUtility.decryptSpecificUserData(), which calls computeIfPresent() on it. An
-        // immutable empty map (e.g. Map.of()) throws UnsupportedOperationException there even
-        // when the key is absent, which getBasicProfile's generic catch turned into a 500
+        // UserUtility.decryptSpecificUserData(), which calls computeIfPresent() on it.
+        // An
+        // immutable empty map (e.g. Map.of()) throws UnsupportedOperationException
+        // there even
+        // when the key is absent, which getBasicProfile's generic catch turned into a
+        // 500
         // instead of the intended 404. It must stay mutable.
         assertDoesNotThrow(() -> result.put("probe", "value"));
     }
 
     @Test
     void fetchFromDatabase_returnsRecordWithParsedProfileDetails_whenValidJson() throws Exception {
-        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
 
         // Mock dependencies
         CassandraOperation localCassandraOperation = mock(CassandraOperation.class);
@@ -1282,7 +1334,7 @@ class ProfileServiceImplTest {
         ReflectionTestUtils.setField(locaService, "serverConfig", serverConfig);
         ReflectionTestUtils.setField(locaService, "projectUtil", localProjectUtil);
         ReflectionTestUtils.setField(locaService, "cacheService", localCacheService);
-        ReflectionTestUtils.setField(locaService, "mapper", mapper);  // ✅ Fix for NPE
+        ReflectionTestUtils.setField(locaService, "mapper", mapper); // ✅ Fix for NPE
 
         // DB record with JSON string
         Map<String, Object> localRecord = new HashMap<>();
@@ -1301,10 +1353,10 @@ class ProfileServiceImplTest {
         assertEquals("test@example.com", ((Map<?, ?>) result.get(Constants.PROFILE_DETAILS)).get("email"));
     }
 
-
     @Test
     void fetchFromDatabase_removesProfileDetails_whenJsonInvalid() {
-        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
 
         // Mock dependencies
         CassandraOperation localCassandraOperation = mock(CassandraOperation.class);
@@ -1324,7 +1376,8 @@ class ProfileServiceImplTest {
                 .thenReturn(records);
 
         // Invoke the method via reflection (note 2 args!)
-        Map<String, Object> result = ReflectionTestUtils.invokeMethod(locaService, "readUserDataFromDB", "user-3", null);
+        Map<String, Object> result = ReflectionTestUtils.invokeMethod(locaService, "readUserDataFromDB", "user-3",
+                null);
 
         // Validate fallback to empty profileDetails due to JSON parse failure
         assertNotNull(result);
@@ -1333,7 +1386,8 @@ class ProfileServiceImplTest {
 
     @Test
     void fetchFromDatabase_leavesProfileDetailsNull_whenProfileDetailsIsNull() {
-        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
 
         // Mock dependencies
         CassandraOperation localCassandraOperation = mock(CassandraOperation.class);
@@ -1355,7 +1409,8 @@ class ProfileServiceImplTest {
         when(localCassandraOperation.getRecordsByPropertiesByKey(anyString(), anyString(), anyMap(), any(), any()))
                 .thenReturn(records);
 
-        Map<String, Object> result = ReflectionTestUtils.invokeMethod(locaService, "readUserDataFromDB", "user-4", null);
+        Map<String, Object> result = ReflectionTestUtils.invokeMethod(locaService, "readUserDataFromDB", "user-4",
+                null);
 
         assertNotNull(result);
         assertEquals(Map.of(), result.get(Constants.PROFILE_DETAILS));
@@ -1365,7 +1420,8 @@ class ProfileServiceImplTest {
     void validateFields_returnsEmptyString_whenAllMandatoryFieldsPresent() {
         Map<String, Object> data = Map.of("degree", "MSc", "institute", "Test University");
         String mandatoryFields = "degree,institute";
-        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         String result = ReflectionTestUtils.invokeMethod(locaService, "validateFields", data, mandatoryFields, false);
         assertEquals("", result);
     }
@@ -1374,7 +1430,8 @@ class ProfileServiceImplTest {
     void validateFields_returnsErrorMessage_whenMandatoryFieldMissing() {
         Map<String, Object> data = Map.of("degree", "MSc");
         String mandatoryFields = "degree,institute";
-        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         String result = ReflectionTestUtils.invokeMethod(localService, "validateFields", data, mandatoryFields, false);
         assertTrue(result.contains("institute is mandatory"));
     }
@@ -1386,7 +1443,8 @@ class ProfileServiceImplTest {
         data.put("endDate", "");
         data.put("currentlyWorking", "true");
         String mandatoryFields = "degree,endDate";
-        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         String result = ReflectionTestUtils.invokeMethod(localService, "validateFields", data, mandatoryFields, true);
         assertEquals("", result);
     }
@@ -1398,7 +1456,8 @@ class ProfileServiceImplTest {
         data.put("endDate", "");
         data.put("currentlyWorking", "false");
         String mandatoryFields = "degree,endDate";
-        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         String result = ReflectionTestUtils.invokeMethod(localService, "validateFields", data, mandatoryFields, true);
         assertTrue(result.contains("endDate is mandatory"));
     }
@@ -1407,7 +1466,8 @@ class ProfileServiceImplTest {
     void validateFields_handlesBlankMandatoryFields() {
         Map<String, Object> data = Map.of("degree", "MSc");
         String mandatoryFields = "";
-        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         String result = ReflectionTestUtils.invokeMethod(localService, "validateFields", data, mandatoryFields, false);
         assertEquals("", result);
     }
@@ -1417,7 +1477,8 @@ class ProfileServiceImplTest {
         Map<String, Object> data = new HashMap<>();
         data.put("degree", null);
         String mandatoryFields = "degree";
-        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         String result = ReflectionTestUtils.invokeMethod(localService, "validateFields", data, mandatoryFields, false);
         assertTrue(result.contains("degree is mandatory"));
     }
@@ -1426,17 +1487,17 @@ class ProfileServiceImplTest {
     void validateFields_handlesMultipleMissingFields() {
         Map<String, Object> data = new HashMap<>();
         String mandatoryFields = "degree,institute";
-        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         String result = ReflectionTestUtils.invokeMethod(localService, "validateFields", data, mandatoryFields, false);
         assertTrue(result.contains("degree is mandatory"));
         assertTrue(result.contains("institute is mandatory"));
     }
 
-
-
     @Test
     void getUserKarmaPoints_returnsCachedValue_whenCacheHit() {
-        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         CacheService localCacheService = mock(CacheService.class);
         CassandraOperation localCassandraOperation = mock(CassandraOperation.class);
         ReflectionTestUtils.setField(localService, "cacheService", localCacheService);
@@ -1449,11 +1510,10 @@ class ProfileServiceImplTest {
         verifyNoInteractions(localCassandraOperation);
     }
 
-
-
     @Test
     void getUserKarmaPoints_returnsZero_whenCacheValueIsNotInteger() {
-        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         CacheService localCacheService = mock(CacheService.class);
         ReflectionTestUtils.setField(localService, "cacheService", localCacheService);
         String userId = "user-4";
@@ -1464,7 +1524,8 @@ class ProfileServiceImplTest {
 
     @Test
     void getUserKarmaPoints_returnsZero_whenExceptionThrown() {
-        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         CacheService localCacheService = mock(CacheService.class);
         ReflectionTestUtils.setField(localService, "cacheService", localCacheService);
         String userId = "user-5";
@@ -1475,7 +1536,8 @@ class ProfileServiceImplTest {
 
     @Test
     void getUserWalletBalance_returnsBalanceFromCassandra() {
-        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         CacheService localCacheService = mock(CacheService.class);
         CassandraOperation localCassandraOperation = mock(CassandraOperation.class);
         ReflectionTestUtils.setField(localService, "cacheService", localCacheService);
@@ -1495,7 +1557,8 @@ class ProfileServiceImplTest {
 
     @Test
     void getUserWalletBalance_returnsZero_whenNoWalletRecord() {
-        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         CacheService localCacheService = mock(CacheService.class);
         CassandraOperation localCassandraOperation = mock(CassandraOperation.class);
         ReflectionTestUtils.setField(localService, "cacheService", localCacheService);
@@ -1512,7 +1575,8 @@ class ProfileServiceImplTest {
 
     @Test
     void getUserWalletBalance_returnsZero_whenExceptionThrown() {
-        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         CassandraOperation localCassandraOperation = mock(CassandraOperation.class);
         ReflectionTestUtils.setField(localService, "cassandraOperation", localCassandraOperation);
         String userId = "user-4";
@@ -1526,8 +1590,10 @@ class ProfileServiceImplTest {
 
     @Test
     void getSortingComparator_returnsServiceHistoryComparator_andSortsByStartDateDescending() {
-        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
-        Comparator<Map<String, Object>> comparator = ReflectionTestUtils.invokeMethod(localService, "getSortingComparator", Constants.SERVICE_HISTORY);
+        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
+        Comparator<Map<String, Object>> comparator = ReflectionTestUtils.invokeMethod(localService,
+                "getSortingComparator", Constants.SERVICE_HISTORY);
         List<Map<String, Object>> data = new ArrayList<>();
         data.add(Map.of(Constants.START_DATE, "2022-01-01T00:00:00Z"));
         data.add(Map.of(Constants.START_DATE, "2023-01-01T00:00:00Z"));
@@ -1537,8 +1603,10 @@ class ProfileServiceImplTest {
 
     @Test
     void getSortingComparator_returnsEducationalQualificationsComparator_andSortsByStartYearDescending() {
-        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
-        Comparator<Map<String, Object>> comparator = ReflectionTestUtils.invokeMethod(localService, "getSortingComparator", Constants.EDUCATIONAL_QUALIFICATIONS);
+        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
+        Comparator<Map<String, Object>> comparator = ReflectionTestUtils.invokeMethod(localService,
+                "getSortingComparator", Constants.EDUCATIONAL_QUALIFICATIONS);
         List<Map<String, Object>> data = new ArrayList<>();
         data.add(Map.of(Constants.START_YEAR, "2018"));
         data.add(Map.of(Constants.START_YEAR, "2020"));
@@ -1548,8 +1616,10 @@ class ProfileServiceImplTest {
 
     @Test
     void getSortingComparator_returnsAchievementsComparator_andSortsByIssuedDateDescending() {
-        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
-        Comparator<Map<String, Object>> comparator = ReflectionTestUtils.invokeMethod(localService, "getSortingComparator", Constants.ACHIVEMENTS);
+        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
+        Comparator<Map<String, Object>> comparator = ReflectionTestUtils.invokeMethod(localService,
+                "getSortingComparator", Constants.ACHIVEMENTS);
         List<Map<String, Object>> data = new ArrayList<>();
         data.add(Map.of(Constants.ISSUED_DATE, "2021-05-01T00:00:00Z"));
         data.add(Map.of(Constants.ISSUED_DATE, "2022-05-01T00:00:00Z"));
@@ -1559,15 +1629,19 @@ class ProfileServiceImplTest {
 
     @Test
     void getSortingComparator_returnsNullForUnknownContextType() {
-        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
-        Comparator<Map<String, Object>> comparator = ReflectionTestUtils.invokeMethod(localService, "getSortingComparator", "unknownType");
+        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
+        Comparator<Map<String, Object>> comparator = ReflectionTestUtils.invokeMethod(localService,
+                "getSortingComparator", "unknownType");
         assertNull(comparator);
     }
 
     @Test
     void getSortingComparator_handlesMissingFieldsGracefully() {
-        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
-        Comparator<Map<String, Object>> comparator = ReflectionTestUtils.invokeMethod(localService, "getSortingComparator", Constants.EDUCATIONAL_QUALIFICATIONS);
+        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
+        Comparator<Map<String, Object>> comparator = ReflectionTestUtils.invokeMethod(localService,
+                "getSortingComparator", Constants.EDUCATIONAL_QUALIFICATIONS);
         List<Map<String, Object>> data = new ArrayList<>();
         data.add(new HashMap<>()); // missing START_YEAR
         data.add(Map.of(Constants.START_YEAR, "2020"));
@@ -1576,7 +1650,8 @@ class ProfileServiceImplTest {
 
     @Test
     void sortContextData_sortsListDescending_whenComparatorExists() {
-        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         List<Map<String, Object>> dataList = new ArrayList<>();
         dataList.add(Map.of(Constants.START_DATE, "2022-01-01T00:00:00Z"));
         dataList.add(Map.of(Constants.START_DATE, "2023-01-01T00:00:00Z"));
@@ -1586,7 +1661,8 @@ class ProfileServiceImplTest {
 
     @Test
     void sortContextData_doesNotSort_whenComparatorIsNull() {
-        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         List<Map<String, Object>> dataList = new ArrayList<>();
         dataList.add(Map.of("field", "A"));
         dataList.add(Map.of("field", "B"));
@@ -1597,7 +1673,8 @@ class ProfileServiceImplTest {
 
     @Test
     void sortContextData_handlesEmptyList() {
-        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         List<Map<String, Object>> dataList = new ArrayList<>();
         ReflectionTestUtils.invokeMethod(localService, "sortContextData", dataList, Constants.SERVICE_HISTORY);
         assertTrue(dataList.isEmpty());
@@ -1605,18 +1682,19 @@ class ProfileServiceImplTest {
 
     @Test
     void sortContextData_throwsException_whenFieldMissing() {
-        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         List<Map<String, Object>> dataList = new ArrayList<>();
         dataList.add(new HashMap<>());
         dataList.add(Map.of(Constants.START_YEAR, "2020"));
-        assertThrows(NumberFormatException.class, () ->
-                ReflectionTestUtils.invokeMethod(localService, "sortContextData", dataList, Constants.EDUCATIONAL_QUALIFICATIONS)
-        );
+        assertThrows(NumberFormatException.class, () -> ReflectionTestUtils.invokeMethod(localService,
+                "sortContextData", dataList, Constants.EDUCATIONAL_QUALIFICATIONS));
     }
 
     @Test
     void returnsCachedCertificateCount_whenCacheHit() {
-        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         CacheService localCacheService = mock(CacheService.class);
         CassandraOperation localCassandraOperation = mock(CassandraOperation.class);
         CbServerProperties serverConfig = mock(CbServerProperties.class);
@@ -1627,9 +1705,9 @@ class ProfileServiceImplTest {
 
         List<Map<String, Object>> courseRecords = List.of(
                 Map.of(Constants.ISSUED_CERTIFICATES_KEY, List.of("c1")),
-                Map.of(Constants.ISSUED_CERTIFICATES_KEY, List.of("c2", "c3"))
-        );
-        when(localCassandraOperation.getRecordsByPropertiesByKey(anyString(), anyString(), anyMap(), anyList(), anyString()))
+                Map.of(Constants.ISSUED_CERTIFICATES_KEY, List.of("c2", "c3")));
+        when(localCassandraOperation.getRecordsByPropertiesByKey(anyString(), anyString(), anyMap(), anyList(),
+                anyString()))
                 .thenReturn(courseRecords)
                 .thenReturn(Collections.emptyList())
                 .thenReturn(Collections.emptyList());
@@ -1640,7 +1718,8 @@ class ProfileServiceImplTest {
 
     @Test
     void returnsSumOfCertificatesFromBothSources_whenCacheMiss() {
-        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         CacheService localCacheService = mock(CacheService.class);
         CassandraOperation localCassandraOperation = mock(CassandraOperation.class);
         CbServerProperties serverConfig = mock(CbServerProperties.class);
@@ -1651,25 +1730,26 @@ class ProfileServiceImplTest {
 
         List<Map<String, Object>> courseRecords = List.of(
                 Map.of(Constants.ISSUED_CERTIFICATES_KEY, List.of("c1", "c2")),
-                Map.of(Constants.ISSUED_CERTIFICATES_KEY, List.of("c3"))
-        );
+                Map.of(Constants.ISSUED_CERTIFICATES_KEY, List.of("c3")));
 
         List<Map<String, Object>> eventRecords = List.of(
-                Map.of(Constants.STATUS, 2, Constants.PROGRESS_KEY, 100, Constants.ISSUED_CERTIFICATES_KEY, List.of("e1")),
-                Map.of(Constants.STATUS, 2, Constants.PROGRESS_KEY, 100, Constants.ISSUED_CERTIFICATES_KEY, List.of("e2", "e3")),
-                Map.of(Constants.STATUS, 1, Constants.PROGRESS_KEY, 100, Constants.ISSUED_CERTIFICATES_KEY, List.of("shouldNotCount"))
-        );
+                Map.of(Constants.STATUS, 2, Constants.PROGRESS_KEY, 100, Constants.ISSUED_CERTIFICATES_KEY,
+                        List.of("e1")),
+                Map.of(Constants.STATUS, 2, Constants.PROGRESS_KEY, 100, Constants.ISSUED_CERTIFICATES_KEY,
+                        List.of("e2", "e3")),
+                Map.of(Constants.STATUS, 1, Constants.PROGRESS_KEY, 100, Constants.ISSUED_CERTIFICATES_KEY,
+                        List.of("shouldNotCount")));
         List<Map<String, Object>> externalCoursesRecords = List.of(
-                Map.of(Constants.STATUS, 2, Constants.PROGRESS_KEY, 100, Constants.ISSUED_CERTIFICATES_KEY, List.of("ex1")),
-                Map.of(Constants.STATUS, 1, Constants.PROGRESS_KEY, 100, Constants.ISSUED_CERTIFICATES_KEY, List.of("certificateShouldNotCount"))
-        );
+                Map.of(Constants.STATUS, 2, Constants.PROGRESS_KEY, 100, Constants.ISSUED_CERTIFICATES_KEY,
+                        List.of("ex1")),
+                Map.of(Constants.STATUS, 1, Constants.PROGRESS_KEY, 100, Constants.ISSUED_CERTIFICATES_KEY,
+                        List.of("certificateShouldNotCount")));
         when(localCassandraOperation.getRecordsByPropertiesByKey(
                 anyString(),
                 any(),
                 anyMap(),
                 anyList(),
-                anyString()
-        )).thenReturn(courseRecords)
+                anyString())).thenReturn(courseRecords)
                 .thenReturn(eventRecords).thenReturn(externalCoursesRecords);
 
         int count = ReflectionTestUtils.invokeMethod(locaService, "getIssuedCertificateCount", "user-2");
@@ -1679,7 +1759,8 @@ class ProfileServiceImplTest {
 
     @Test
     void returnsZero_whenNoCertificatesAndCacheMiss() {
-        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         CacheService localCacheService = mock(CacheService.class);
         CassandraOperation localCassandraOperation = mock(CassandraOperation.class);
         CbServerProperties serverConfig = mock(CbServerProperties.class);
@@ -1691,11 +1772,11 @@ class ProfileServiceImplTest {
         when(serverConfig.getCertificateCountRedisTtl()).thenReturn(100);
         when(localCacheService.hget("cert:count", 12, "user-3", 100)).thenReturn(null);
         when(localCassandraOperation.getRecordsByPropertiesByKey(
-                anyString(), eq(Constants.USER_ENROLMENTS), anyMap(), anyList(), eq("user-3")
-        )).thenReturn(Collections.emptyList());
+                anyString(), eq(Constants.USER_ENROLMENTS), anyMap(), anyList(), eq("user-3")))
+                .thenReturn(Collections.emptyList());
         when(localCassandraOperation.getRecordsByPropertiesByKey(
-                anyString(), eq(Constants.USER_ENTITY_ENROLMENTS), anyMap(), anyList(), eq("user-3")
-        )).thenReturn(Collections.emptyList());
+                anyString(), eq(Constants.USER_ENTITY_ENROLMENTS), anyMap(), anyList(), eq("user-3")))
+                .thenReturn(Collections.emptyList());
         int count = ReflectionTestUtils.invokeMethod(localService, "getIssuedCertificateCount", "user-3");
         assertEquals(0, count);
         verify(localCacheService, never()).hset(anyString(), anyInt(), anyString(), anyString(), eq(100));
@@ -1703,7 +1784,8 @@ class ProfileServiceImplTest {
 
     @Test
     void returnsZero_whenExceptionIsThrown() {
-        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         CacheService localCacheService = mock(CacheService.class);
         CassandraOperation localCassandraOperation = mock(CassandraOperation.class);
         CbServerProperties serverConfig = mock(CbServerProperties.class);
@@ -1711,7 +1793,8 @@ class ProfileServiceImplTest {
         ReflectionTestUtils.setField(localService, "cassandraOperation", localCassandraOperation);
         ReflectionTestUtils.setField(localService, "serverConfig", serverConfig);
         when(serverConfig.getUserEnrolmentsTable()).thenReturn(Constants.USER_ENROLMENTS);
-        when(localCassandraOperation.getRecordsByPropertiesByKey(anyString(), anyString(), anyMap(), anyList(), anyString()))
+        when(localCassandraOperation.getRecordsByPropertiesByKey(anyString(), anyString(), anyMap(), anyList(),
+                anyString()))
                 .thenThrow(new RuntimeException("fail"));
         int count = ReflectionTestUtils.invokeMethod(localService, "getIssuedCertificateCount", "user-4");
         assertEquals(0, count);
@@ -1720,7 +1803,8 @@ class ProfileServiceImplTest {
 
     @Test
     void ignoresNonListIssuedCertificatesAndNulls() {
-        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         CacheService localCacheService = mock(CacheService.class);
         CassandraOperation localCassandraOperation = mock(CassandraOperation.class);
         CbServerProperties serverConfig = mock(CbServerProperties.class);
@@ -1732,24 +1816,29 @@ class ProfileServiceImplTest {
         when(serverConfig.getCertificateCountRedisTtl()).thenReturn(100);
 
         List<Map<String, Object>> courseRecords = List.of(
-                new HashMap<String, Object>() {{ put(Constants.ISSUED_CERTIFICATES_KEY, null); }},
-                Map.of(Constants.ISSUED_CERTIFICATES_KEY, "notAList")
-        );
+                new HashMap<String, Object>() {
+                    {
+                        put(Constants.ISSUED_CERTIFICATES_KEY, null);
+                    }
+                },
+                Map.of(Constants.ISSUED_CERTIFICATES_KEY, "notAList"));
         when(localCassandraOperation.getRecordsByPropertiesByKey(
-                anyString(), eq(Constants.USER_ENROLMENTS), anyMap(), anyList(), eq("user-5")
-        )).thenReturn(courseRecords);
+                anyString(), eq(Constants.USER_ENROLMENTS), anyMap(), anyList(), eq("user-5")))
+                .thenReturn(courseRecords);
 
         List<Map<String, Object>> eventRecords = List.of(
-                new HashMap<String, Object>() {{
-                    put(Constants.STATUS, 2);
-                    put(Constants.PROGRESS_KEY, 100);
-                    put(Constants.ISSUED_CERTIFICATES_KEY, null);
-                }},
-                Map.of(Constants.STATUS, 2, Constants.PROGRESS_KEY, 100, Constants.ISSUED_CERTIFICATES_KEY, "notAList")
-        );
+                new HashMap<String, Object>() {
+                    {
+                        put(Constants.STATUS, 2);
+                        put(Constants.PROGRESS_KEY, 100);
+                        put(Constants.ISSUED_CERTIFICATES_KEY, null);
+                    }
+                },
+                Map.of(Constants.STATUS, 2, Constants.PROGRESS_KEY, 100, Constants.ISSUED_CERTIFICATES_KEY,
+                        "notAList"));
         when(localCassandraOperation.getRecordsByPropertiesByKey(
-                anyString(), eq(Constants.USER_ENTITY_ENROLMENTS), anyMap(), anyList(), eq("user-5")
-        )).thenReturn(eventRecords);
+                anyString(), eq(Constants.USER_ENTITY_ENROLMENTS), anyMap(), anyList(), eq("user-5")))
+                .thenReturn(eventRecords);
 
         int count = ReflectionTestUtils.invokeMethod(locaService, "getIssuedCertificateCount", "user-5");
         assertEquals(0, count);
@@ -1758,14 +1847,14 @@ class ProfileServiceImplTest {
 
     @Test
     void mergeAndSortByIssuedDateOrTitle_sortsByIssuedDateDescending() {
-        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         List<Map<String, Object>> existingList = new ArrayList<>();
         List<Map<String, Object>> newList = new ArrayList<>();
         existingList.add(new HashMap<>(Map.of(Constants.ISSUED_DATE, "2022-01-01T00:00:00Z", Constants.TITLE, "B")));
         newList.add(new HashMap<>(Map.of(Constants.ISSUED_DATE, "2023-01-01T00:00:00Z", Constants.TITLE, "A")));
         ReflectionTestUtils.invokeMethod(
-                locaService, "mergeAndSortByIssuedDateOrTitle", existingList, newList
-        );
+                locaService, "mergeAndSortByIssuedDateOrTitle", existingList, newList);
         assertEquals("2023-01-01T00:00:00Z", existingList.get(0).get(Constants.ISSUED_DATE));
         assertEquals(0, existingList.get(0).get(Constants.INDEX));
         assertEquals(1, existingList.get(1).get(Constants.INDEX));
@@ -1773,53 +1862,53 @@ class ProfileServiceImplTest {
 
     @Test
     void mergeAndSortByIssuedDateOrTitle_sortsByTitleWhenDatesMissing() {
-        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         List<Map<String, Object>> existingList = new ArrayList<>();
         List<Map<String, Object>> newList = new ArrayList<>();
         existingList.add(new HashMap<>(Map.of(Constants.TITLE, "Bravo")));
         newList.add(new HashMap<>(Map.of(Constants.TITLE, "Alpha")));
         ReflectionTestUtils.invokeMethod(
-                locaService, "mergeAndSortByIssuedDateOrTitle", existingList, newList
-        );
+                locaService, "mergeAndSortByIssuedDateOrTitle", existingList, newList);
         assertEquals("Alpha", existingList.get(0).get(Constants.TITLE));
         assertEquals("Bravo", existingList.get(1).get(Constants.TITLE));
     }
 
     @Test
     void mergeAndSortByIssuedDateOrTitle_handlesNullTitles() {
-        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         List<Map<String, Object>> existingList = new ArrayList<>();
         List<Map<String, Object>> newList = new ArrayList<>();
         existingList.add(new HashMap<>());
         newList.add(new HashMap<>(Map.of(Constants.TITLE, "Alpha")));
         ReflectionTestUtils.invokeMethod(
-                locaService, "mergeAndSortByIssuedDateOrTitle", existingList, newList
-        );
+                locaService, "mergeAndSortByIssuedDateOrTitle", existingList, newList);
         assertEquals("Alpha", existingList.get(0).get(Constants.TITLE));
         assertNull(existingList.get(1).get(Constants.TITLE));
     }
 
     @Test
     void mergeAndSortByIssuedDateOrTitle_handlesNullLists() {
-        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         List<Map<String, Object>> existingList = new ArrayList<>();
         List<Map<String, Object>> newList = new ArrayList<>();
         ReflectionTestUtils.invokeMethod(
-                locaService, "mergeAndSortByIssuedDateOrTitle", existingList, newList
-        );
+                locaService, "mergeAndSortByIssuedDateOrTitle", existingList, newList);
         assertTrue(existingList.isEmpty());
     }
 
     @Test
     void mergeAndSortByIssuedDateOrTitle_sortsWhenSomeDatesNull() {
-        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         List<Map<String, Object>> existingList = new ArrayList<>();
         List<Map<String, Object>> newList = new ArrayList<>();
         existingList.add(new HashMap<>(Map.of(Constants.TITLE, "Bravo")));
         newList.add(new HashMap<>(Map.of(Constants.ISSUED_DATE, "2023-01-01T00:00:00Z", Constants.TITLE, "Alpha")));
         ReflectionTestUtils.invokeMethod(
-                locaService, "mergeAndSortByIssuedDateOrTitle", existingList, newList
-        );
+                locaService, "mergeAndSortByIssuedDateOrTitle", existingList, newList);
         assertEquals("2023-01-01T00:00:00Z", existingList.get(0).get(Constants.ISSUED_DATE));
         assertEquals("Bravo", existingList.get(1).get(Constants.TITLE));
     }
@@ -1855,7 +1944,6 @@ class ProfileServiceImplTest {
         assertEquals("Engineer", result.get("employmentDetails"));
         assertEquals("Should remain because it's PUBLIC", result.get("extraField")); // ✅ still present
     }
-
 
     @Test
     void testSanitizeProfile_PrivateNoOne() throws Exception {
@@ -1918,8 +2006,6 @@ class ProfileServiceImplTest {
         assertEquals("bob@example.com", result.get("email"));
         assertEquals("0000000000", result.get("phone")); // ✅ Not removed
     }
-
-
 
     @Test
     void testSanitizeProfile_PrivateConnections_NotApproved() throws Exception {
@@ -1989,7 +2075,8 @@ class ProfileServiceImplTest {
     @Test
     void testSanitizeProfile_Private_RemovesFilteredKeys() {
         // Arrange
-        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl locaService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
 
         // Inject config value for filtered keys
         ReflectionTestUtils.setField(locaService, "basicDetailsFilteredKeys",
@@ -2022,7 +2109,6 @@ class ProfileServiceImplTest {
         assertFalse(updatedDetails.containsKey("postCount"));
         assertTrue(updatedDetails.containsKey("firstName")); // allowed field should remain
     }
-
 
     @Test
     void testTransformOrgCustomFieldsForES() throws Exception {
@@ -2064,8 +2150,7 @@ class ProfileServiceImplTest {
 
         // Act
         @SuppressWarnings("unchecked")
-        List<Map<String, Object>> result =
-                (List<Map<String, Object>>) method.invoke(profileService, restructuredData);
+        List<Map<String, Object>> result = (List<Map<String, Object>>) method.invoke(profileService, restructuredData);
 
         // Assert
         assertNotNull(result);
@@ -2091,7 +2176,7 @@ class ProfileServiceImplTest {
     }
 
     @Test
-    void testGetAdditionalFieldsByOrg_UserIdMismatch()  {
+    void testGetAdditionalFieldsByOrg_UserIdMismatch() {
         // Arrange
         when(accessTokenValidator.fetchUserIdFromAccessToken("token123")).thenReturn("differentUser");
 
@@ -2106,14 +2191,13 @@ class ProfileServiceImplTest {
     void testGetAdditionalFieldsByOrg_OrgDataNotFound() throws Exception {
         // Arrange
         when(accessTokenValidator.fetchUserIdFromAccessToken("token123")).thenReturn("user1");
-        
+
         // Mock cassandra operation to return data for different org
         Map<String, Object> contextData = Map.of(
-            Constants.CONTEXT_DATA, "[{\"organisationId\":\"differentOrg\",\"key\":\"value\"}]"
-        );
+                Constants.CONTEXT_DATA, "[{\"organisationId\":\"differentOrg\",\"key\":\"value\"}]");
         when(cassandraOperation.getRecordsByPropertiesByKey(anyString(), anyString(), anyMap(), any(), any()))
                 .thenReturn(Collections.singletonList(contextData));
-        
+
         // Mock projectUtil to parse the JSON
         Map<String, Object> differentOrgData = Map.of("organisationId", "differentOrg", "key", "value");
         when(projectUtil.parseListOfMap(anyString()))
@@ -2131,14 +2215,13 @@ class ProfileServiceImplTest {
     void testGetAdditionalFieldsByOrg_OrgDataFound() throws Exception {
         // Arrange
         when(accessTokenValidator.fetchUserIdFromAccessToken("token123")).thenReturn("user1");
-        
+
         // Mock cassandra operation to return organization data
         Map<String, Object> contextData = Map.of(
-            Constants.CONTEXT_DATA, "[{\"organisationId\":\"org1\",\"key\":\"value\"}]"
-        );
+                Constants.CONTEXT_DATA, "[{\"organisationId\":\"org1\",\"key\":\"value\"}]");
         when(cassandraOperation.getRecordsByPropertiesByKey(anyString(), anyString(), anyMap(), any(), any()))
                 .thenReturn(Collections.singletonList(contextData));
-        
+
         // Mock projectUtil to parse the JSON
         Map<String, Object> orgData = Map.of("organisationId", "org1", "key", "value");
         when(projectUtil.parseListOfMap(anyString()))
@@ -2172,14 +2255,12 @@ class ProfileServiceImplTest {
         // Use reflection to call private method
         Method method = ProfileServiceImpl.class.getDeclaredMethod(
                 "restructureByOrgId",
-                List.class, String.class, List.class
-        );
+                List.class, String.class, List.class);
         method.setAccessible(true);
 
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> result = (List<Map<String, Object>>) method.invoke(
-                profileService, existingData, "org3", newCustomFieldValues
-        );
+                profileService, existingData, "org3", newCustomFieldValues);
 
         // Validate
         assertNotNull(result);
@@ -2226,12 +2307,10 @@ class ProfileServiceImplTest {
         assertNull(result);
     }
 
-
     private String invokeValidate(CustomFieldEntity entity, List<Map<String, Object>> values) throws Exception {
         Method method = ProfileServiceImpl.class.getDeclaredMethod(
                 "validateMasterListValues",
-                CustomFieldEntity.class, List.class
-        );
+                CustomFieldEntity.class, List.class);
         method.setAccessible(true);
         return (String) method.invoke(profileService, entity, values);
     }
@@ -2390,18 +2469,20 @@ class ProfileServiceImplTest {
 
     @Test
     void testProfileDataNull() throws Exception {
-        Method method = ProfileServiceImpl.class.getDeclaredMethod("calculateProfileCompletionPercentage", Map.class, String.class, String.class);
+        Method method = ProfileServiceImpl.class.getDeclaredMethod("calculateProfileCompletionPercentage", Map.class,
+                String.class, String.class);
         method.setAccessible(true);
-        
+
         Double result = (Double) method.invoke(profileService, null, "u1", "t1");
         assertEquals(0.0, result);
     }
 
     @Test
     void testRequiredFieldsNullOrEmpty() throws Exception {
-        Method method = ProfileServiceImpl.class.getDeclaredMethod("calculateProfileCompletionPercentage", Map.class, String.class, String.class);
+        Method method = ProfileServiceImpl.class.getDeclaredMethod("calculateProfileCompletionPercentage", Map.class,
+                String.class, String.class);
         method.setAccessible(true);
-        
+
         when(serverProperties.getProfileCompletionRequiredFields()).thenReturn(null);
         Double result1 = (Double) method.invoke(profileService, new HashMap<>(), "u1", "t1");
         assertEquals(0.0, result1);
@@ -2420,9 +2501,10 @@ class ProfileServiceImplTest {
         profDetails.put("professionalDetails", List.of("x"));
         profileData.put("profileDetails", profDetails);
 
-        Method method = ProfileServiceImpl.class.getDeclaredMethod("calculateProfileCompletionPercentage", Map.class, String.class, String.class);
+        Method method = ProfileServiceImpl.class.getDeclaredMethod("calculateProfileCompletionPercentage", Map.class,
+                String.class, String.class);
         method.setAccessible(true);
-        
+
         Double result = (Double) method.invoke(profileService, profileData, "u1", "t1");
         // Verify result is calculated correctly
         assertTrue(result >= 0.0);
@@ -2441,9 +2523,10 @@ class ProfileServiceImplTest {
         when(serverProperties.getProfileCompletionRequiredFields()).thenReturn(List.of("employmentDetails", "name"));
         when(serverProperties.getFieldWeight()).thenReturn(50.0);
 
-        Method method = ProfileServiceImpl.class.getDeclaredMethod("calculateProfileCompletionPercentage", Map.class, String.class, String.class);
+        Method method = ProfileServiceImpl.class.getDeclaredMethod("calculateProfileCompletionPercentage", Map.class,
+                String.class, String.class);
         method.setAccessible(true);
-        
+
         Double result = (Double) method.invoke(profileService, profileData, "u1", "t1");
         assertTrue(result >= 0.0); // Verify result is calculated correctly
     }
@@ -2455,9 +2538,10 @@ class ProfileServiceImplTest {
 
         when(serverProperties.getProfileCompletionRequiredFields()).thenReturn(List.of("fieldX"));
 
-        Method method = ProfileServiceImpl.class.getDeclaredMethod("calculateProfileCompletionPercentage", Map.class, String.class, String.class);
+        Method method = ProfileServiceImpl.class.getDeclaredMethod("calculateProfileCompletionPercentage", Map.class,
+                String.class, String.class);
         method.setAccessible(true);
-        
+
         Double result = (Double) method.invoke(profileService, profileData, "u1", "t1");
         assertTrue(result >= 0.0); // Verify result is calculated correctly
     }
@@ -2488,8 +2572,7 @@ class ProfileServiceImplTest {
 
         // Access private method via reflection
         Method method = ProfileServiceImpl.class.getDeclaredMethod(
-                "analyzeCompetencies", Map.class
-        );
+                "analyzeCompetencies", Map.class);
         method.setAccessible(true);
 
         Object result = method.invoke(profileService, courseMetadata);
@@ -2508,8 +2591,7 @@ class ProfileServiceImplTest {
         Map<String, Object> request = Map.of(
                 Constants.USER_ID_RQST, "u1",
                 Constants.ORGANISATION_ID, "org1",
-                Constants.CUSTOM_FIELD_VALUES, List.of(field)
-        );
+                Constants.CUSTOM_FIELD_VALUES, List.of(field));
         when(customFieldRepository.findByCustomFiledIdAndIsActiveTrue("cf1")).thenReturn(null);
         String result = ReflectionTestUtils.invokeMethod(profileService, "validateAdditionalFieldsRequest", request);
         assertTrue(result.contains("does not exist"));
@@ -2526,12 +2608,10 @@ class ProfileServiceImplTest {
         Map<String, Object> request = Map.of(
                 Constants.USER_ID_RQST, "u1",
                 Constants.ORGANISATION_ID, "org1",
-                Constants.CUSTOM_FIELD_VALUES, List.of(field)
-        );
+                Constants.CUSTOM_FIELD_VALUES, List.of(field));
         String result = ReflectionTestUtils.invokeMethod(profileService, "validateAdditionalFieldsRequest", request);
         assertTrue(result.contains("is not active"));
     }
-
 
     @Test
     void testOrgIdMismatch() {
@@ -2552,8 +2632,7 @@ class ProfileServiceImplTest {
         Map<String, Object> request = Map.of(
                 Constants.USER_ID_RQST, "u1",
                 Constants.ORGANISATION_ID, "org1",
-                Constants.CUSTOM_FIELD_VALUES, List.of(field)
-        );
+                Constants.CUSTOM_FIELD_VALUES, List.of(field));
         String result = ReflectionTestUtils.invokeMethod(profileService, "validateAdditionalFieldsRequest", request);
         assertTrue(result.contains("is not configured for organization"));
     }
@@ -2577,8 +2656,7 @@ class ProfileServiceImplTest {
         Map<String, Object> request = Map.of(
                 Constants.USER_ID_RQST, "u1",
                 Constants.ORGANISATION_ID, "org1",
-                Constants.CUSTOM_FIELD_VALUES, List.of(field)
-        );
+                Constants.CUSTOM_FIELD_VALUES, List.of(field));
         String result = ReflectionTestUtils.invokeMethod(profileService, "validateAdditionalFieldsRequest", request);
         assertTrue(result.contains("Invalid attribute name"));
     }
@@ -2602,8 +2680,7 @@ class ProfileServiceImplTest {
         Map<String, Object> request = Map.of(
                 Constants.USER_ID_RQST, "u1",
                 Constants.ORGANISATION_ID, "org1",
-                Constants.CUSTOM_FIELD_VALUES, List.of(field)
-        );
+                Constants.CUSTOM_FIELD_VALUES, List.of(field));
         String result = ReflectionTestUtils.invokeMethod(profileService, "validateAdditionalFieldsRequest", request);
         assertTrue(result.contains("must have a value"));
     }
@@ -2626,8 +2703,7 @@ class ProfileServiceImplTest {
         Map<String, Object> request = Map.of(
                 Constants.USER_ID_RQST, "u1",
                 Constants.ORGANISATION_ID, "org1",
-                Constants.CUSTOM_FIELD_VALUES, List.of(field)
-        );
+                Constants.CUSTOM_FIELD_VALUES, List.of(field));
         String result = ReflectionTestUtils.invokeMethod(profileService, "validateAdditionalFieldsRequest", request);
         assertTrue(result.contains("is not of type text"));
     }
@@ -2651,11 +2727,11 @@ class ProfileServiceImplTest {
         Map<String, Object> request = Map.of(
                 Constants.USER_ID_RQST, "u1",
                 Constants.ORGANISATION_ID, "org1",
-                Constants.CUSTOM_FIELD_VALUES, List.of(field)
-        );
+                Constants.CUSTOM_FIELD_VALUES, List.of(field));
         String result = ReflectionTestUtils.invokeMethod(profileService, "validateAdditionalFieldsRequest", request);
         assertTrue(result.contains("must have values"));
     }
+
     @Test
     void testMasterListFieldTypeMismatch() {
         CustomFieldEntity entity = mock(CustomFieldEntity.class);
@@ -2675,8 +2751,7 @@ class ProfileServiceImplTest {
         Map<String, Object> request = Map.of(
                 Constants.USER_ID_RQST, "u1",
                 Constants.ORGANISATION_ID, "org1",
-                Constants.CUSTOM_FIELD_VALUES, List.of(field)
-        );
+                Constants.CUSTOM_FIELD_VALUES, List.of(field));
         String result = ReflectionTestUtils.invokeMethod(profileService, "validateAdditionalFieldsRequest", request);
         assertTrue(result.contains("is not of type masterList"));
     }
@@ -2708,8 +2783,7 @@ class ProfileServiceImplTest {
         Map<String, Object> request = Map.of(
                 Constants.USER_ID_RQST, "u1",
                 Constants.ORGANISATION_ID, "org1",
-                Constants.CUSTOM_FIELD_VALUES, List.of(field)
-        );
+                Constants.CUSTOM_FIELD_VALUES, List.of(field));
         String result = ReflectionTestUtils.invokeMethod(profileService, "validateAdditionalFieldsRequest", request);
         assertTrue(result.contains("Invalid value") || result.contains("Invalid master list value"));
     }
@@ -2731,8 +2805,7 @@ class ProfileServiceImplTest {
         Map<String, Object> request = Map.of(
                 Constants.USER_ID_RQST, "u1",
                 Constants.ORGANISATION_ID, "org1",
-                Constants.CUSTOM_FIELD_VALUES, List.of(field)
-        );
+                Constants.CUSTOM_FIELD_VALUES, List.of(field));
         String result = ReflectionTestUtils.invokeMethod(profileService, "validateAdditionalFieldsRequest", request);
         assertTrue(result.contains("Unsupported field type"));
     }
@@ -2757,8 +2830,7 @@ class ProfileServiceImplTest {
         Map<String, Object> request = Map.of(
                 Constants.USER_ID_RQST, "u1",
                 Constants.ORGANISATION_ID, "org1",
-                Constants.CUSTOM_FIELD_VALUES, List.of(field)
-        );
+                Constants.CUSTOM_FIELD_VALUES, List.of(field));
 
         String result = ReflectionTestUtils.invokeMethod(profileService, "validateAdditionalFieldsRequest", request);
         assertNull(result);
@@ -2766,13 +2838,15 @@ class ProfileServiceImplTest {
 
     @Test
     void hasExtendedProfileData_returnsTrue_whenLocationDetailsPresent() throws Exception {
-        ProfileServiceImpl localService = spy(new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null));
+        ProfileServiceImpl localService = spy(
+                new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null));
         ApiResponse response = mock(ApiResponse.class);
         Map<String, Object> result = Map.of(Constants.STATE, "state1", Constants.DISTRICT, "district1");
         when(response.getResponseCode()).thenReturn(HttpStatus.OK);
         when(response.get(Constants.RESPONSE)).thenReturn(result);
         doReturn(response).when(localService).readFullExtendedProfile("user1", Constants.LOCATION_DETAILS, "token");
-        Method method = ProfileServiceImpl.class.getDeclaredMethod("hasExtendedProfileData", String.class, String.class, String.class);
+        Method method = ProfileServiceImpl.class.getDeclaredMethod("hasExtendedProfileData", String.class, String.class,
+                String.class);
         method.setAccessible(true);
         boolean actual = (boolean) method.invoke(localService, "user1", Constants.LOCATION_DETAILS, "token");
         assertTrue(actual);
@@ -2780,13 +2854,15 @@ class ProfileServiceImplTest {
 
     @Test
     void hasExtendedProfileData_returnsFalse_whenLocationDetailsMissingFields() throws Exception {
-        ProfileServiceImpl localService = spy(new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null));
+        ProfileServiceImpl localService = spy(
+                new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null));
         ApiResponse response = mock(ApiResponse.class);
         Map<String, Object> result = Map.of(Constants.STATE, "state1");
         when(response.getResponseCode()).thenReturn(HttpStatus.OK);
         when(response.get(Constants.RESPONSE)).thenReturn(result);
         doReturn(response).when(localService).readFullExtendedProfile("user1", Constants.LOCATION_DETAILS, "token");
-        Method method = ProfileServiceImpl.class.getDeclaredMethod("hasExtendedProfileData", String.class, String.class, String.class);
+        Method method = ProfileServiceImpl.class.getDeclaredMethod("hasExtendedProfileData", String.class, String.class,
+                String.class);
         method.setAccessible(true);
         boolean actual = (boolean) method.invoke(localService, "user1", Constants.LOCATION_DETAILS, "token");
         assertFalse(actual);
@@ -2794,13 +2870,15 @@ class ProfileServiceImplTest {
 
     @Test
     void hasExtendedProfileData_returnsTrue_whenContextDataIsNonEmptyCollection() throws Exception {
-        ProfileServiceImpl localService = spy(new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null));
+        ProfileServiceImpl localService = spy(
+                new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null));
         ApiResponse response = mock(ApiResponse.class);
         Map<String, Object> result = Map.of("customType", List.of("item1"));
         when(response.getResponseCode()).thenReturn(HttpStatus.OK);
         when(response.get(Constants.RESPONSE)).thenReturn(result);
         doReturn(response).when(localService).readFullExtendedProfile("user1", "customType", "token");
-        Method method = ProfileServiceImpl.class.getDeclaredMethod("hasExtendedProfileData", String.class, String.class, String.class);
+        Method method = ProfileServiceImpl.class.getDeclaredMethod("hasExtendedProfileData", String.class, String.class,
+                String.class);
         method.setAccessible(true);
         boolean actual = (boolean) method.invoke(localService, "user1", "customType", "token");
         assertTrue(actual);
@@ -2808,13 +2886,15 @@ class ProfileServiceImplTest {
 
     @Test
     void hasExtendedProfileData_returnsFalse_whenContextDataIsEmptyCollection() throws Exception {
-        ProfileServiceImpl localService = spy(new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null));
+        ProfileServiceImpl localService = spy(
+                new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null));
         ApiResponse response = mock(ApiResponse.class);
         Map<String, Object> result = Map.of("customType", List.of());
         when(response.getResponseCode()).thenReturn(HttpStatus.OK);
         when(response.get(Constants.RESPONSE)).thenReturn(result);
         doReturn(response).when(localService).readFullExtendedProfile("user1", "customType", "token");
-        Method method = ProfileServiceImpl.class.getDeclaredMethod("hasExtendedProfileData", String.class, String.class, String.class);
+        Method method = ProfileServiceImpl.class.getDeclaredMethod("hasExtendedProfileData", String.class, String.class,
+                String.class);
         method.setAccessible(true);
         boolean actual = (boolean) method.invoke(localService, "user1", "customType", "token");
         assertFalse(actual);
@@ -2822,9 +2902,11 @@ class ProfileServiceImplTest {
 
     @Test
     void hasExtendedProfileData_returnsFalse_whenResponseIsNull() throws Exception {
-        ProfileServiceImpl localService = spy(new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null));
+        ProfileServiceImpl localService = spy(
+                new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null));
         doReturn(null).when(localService).readFullExtendedProfile("user1", "type", "token");
-        Method method = ProfileServiceImpl.class.getDeclaredMethod("hasExtendedProfileData", String.class, String.class, String.class);
+        Method method = ProfileServiceImpl.class.getDeclaredMethod("hasExtendedProfileData", String.class, String.class,
+                String.class);
         method.setAccessible(true);
         boolean actual = (boolean) method.invoke(localService, "user1", "type", "token");
         assertFalse(actual);
@@ -2832,11 +2914,13 @@ class ProfileServiceImplTest {
 
     @Test
     void hasExtendedProfileData_returnsFalse_whenResponseCodeNotOk() throws Exception {
-        ProfileServiceImpl localService = spy(new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null));
+        ProfileServiceImpl localService = spy(
+                new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null));
         ApiResponse response = mock(ApiResponse.class);
         when(response.getResponseCode()).thenReturn(HttpStatus.BAD_REQUEST);
         doReturn(response).when(localService).readFullExtendedProfile("user1", "type", "token");
-        Method method = ProfileServiceImpl.class.getDeclaredMethod("hasExtendedProfileData", String.class, String.class, String.class);
+        Method method = ProfileServiceImpl.class.getDeclaredMethod("hasExtendedProfileData", String.class, String.class,
+                String.class);
         method.setAccessible(true);
         boolean actual = (boolean) method.invoke(localService, "user1", "type", "token");
         assertFalse(actual);
@@ -2844,9 +2928,11 @@ class ProfileServiceImplTest {
 
     @Test
     void hasExtendedProfileData_returnsFalse_whenExceptionThrown() throws Exception {
-        ProfileServiceImpl localService = spy(new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null));
+        ProfileServiceImpl localService = spy(
+                new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null));
         doThrow(new RuntimeException("fail")).when(localService).readFullExtendedProfile(any(), any(), any());
-        Method method = ProfileServiceImpl.class.getDeclaredMethod("hasExtendedProfileData", String.class, String.class, String.class);
+        Method method = ProfileServiceImpl.class.getDeclaredMethod("hasExtendedProfileData", String.class, String.class,
+                String.class);
         method.setAccessible(true);
         boolean actual = (boolean) method.invoke(localService, "user1", "type", "token");
         assertFalse(actual);
@@ -2854,9 +2940,11 @@ class ProfileServiceImplTest {
 
     @Test
     void getUserRoles_returnsRoles_whenScopesMatchRootOrgId() {
-        ProfileServiceImpl localService = spy(new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null));
+        ProfileServiceImpl localService = spy(
+                new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null));
         CassandraOperation localCassandraOperation = mock(CassandraOperation.class);
         ReflectionTestUtils.setField(localService, "cassandraOperation", localCassandraOperation);
+        ReflectionTestUtils.setField(localService, "cacheService", mock(CacheService.class));
         ObjectMapper mapper = new ObjectMapper();
         ReflectionTestUtils.setField(localService, "mapper", mapper);
 
@@ -2865,7 +2953,8 @@ class ProfileServiceImplTest {
         Map<String, Object> userRoleObj = new HashMap<>();
         userRoleObj.put(Constants.ROLE, "admin");
         userRoleObj.put(Constants.SCOPE, List.of(Map.of(Constants.ORGANISATION_ID, rootOrgId)));
-        when(localCassandraOperation.getRecordsByPropertiesByKey(anyString(), anyString(), anyMap(), anyList(), anyString()))
+        when(localCassandraOperation.getRecordsByPropertiesByKey(anyString(), anyString(), anyMap(), anyList(),
+                anyString()))
                 .thenReturn(List.of(userRoleObj));
 
         List<String> roles = localService.getUserRoles(userId, rootOrgId);
@@ -2874,9 +2963,11 @@ class ProfileServiceImplTest {
 
     @Test
     void getUserRoles_returnsEmpty_whenScopesDoNotMatchRootOrgId() {
-        ProfileServiceImpl localService = spy(new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null));
+        ProfileServiceImpl localService = spy(
+                new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null));
         CassandraOperation localCassandraOperation = mock(CassandraOperation.class);
         ReflectionTestUtils.setField(localService, "cassandraOperation", localCassandraOperation);
+        ReflectionTestUtils.setField(localService, "cacheService", mock(CacheService.class));
         ObjectMapper mapper = new ObjectMapper();
         ReflectionTestUtils.setField(localService, "mapper", mapper);
 
@@ -2885,7 +2976,8 @@ class ProfileServiceImplTest {
         Map<String, Object> userRoleObj = new HashMap<>();
         userRoleObj.put(Constants.ROLE, "admin");
         userRoleObj.put(Constants.SCOPE, List.of(Map.of(Constants.ORGANISATION_ID, "otherOrg")));
-        when(localCassandraOperation.getRecordsByPropertiesByKey(anyString(), anyString(), anyMap(), anyList(), anyString()))
+        when(localCassandraOperation.getRecordsByPropertiesByKey(anyString(), anyString(), anyMap(), anyList(),
+                anyString()))
                 .thenReturn(List.of(userRoleObj));
 
         List<String> roles = localService.getUserRoles(userId, rootOrgId);
@@ -2894,9 +2986,11 @@ class ProfileServiceImplTest {
 
     @Test
     void getUserRoles_parsesScopeString_whenScopeIsString() {
-        ProfileServiceImpl localService = spy(new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null));
+        ProfileServiceImpl localService = spy(
+                new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null));
         CassandraOperation localCassandraOperation = mock(CassandraOperation.class);
         ReflectionTestUtils.setField(localService, "cassandraOperation", localCassandraOperation);
+        ReflectionTestUtils.setField(localService, "cacheService", mock(CacheService.class));
         ObjectMapper mapper = new ObjectMapper();
         ReflectionTestUtils.setField(localService, "mapper", mapper);
 
@@ -2906,7 +3000,8 @@ class ProfileServiceImplTest {
         Map<String, Object> userRoleObj = new HashMap<>();
         userRoleObj.put(Constants.ROLE, "admin");
         userRoleObj.put(Constants.SCOPE, scopeJson);
-        when(localCassandraOperation.getRecordsByPropertiesByKey(anyString(), anyString(), anyMap(), anyList(), anyString()))
+        when(localCassandraOperation.getRecordsByPropertiesByKey(anyString(), anyString(), anyMap(), anyList(),
+                anyString()))
                 .thenReturn(List.of(userRoleObj));
 
         List<String> roles = localService.getUserRoles(userId, rootOrgId);
@@ -2915,9 +3010,11 @@ class ProfileServiceImplTest {
 
     @Test
     void getUserRoles_returnsEmpty_whenScopeStringIsInvalidJson() {
-        ProfileServiceImpl localService = spy(new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null));
+        ProfileServiceImpl localService = spy(
+                new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null));
         CassandraOperation localCassandraOperation = mock(CassandraOperation.class);
         ReflectionTestUtils.setField(localService, "cassandraOperation", localCassandraOperation);
+        ReflectionTestUtils.setField(localService, "cacheService", mock(CacheService.class));
         ObjectMapper mapper = new ObjectMapper();
         ReflectionTestUtils.setField(localService, "mapper", mapper);
 
@@ -2927,7 +3024,8 @@ class ProfileServiceImplTest {
         Map<String, Object> userRoleObj = new HashMap<>();
         userRoleObj.put(Constants.ROLE, "admin");
         userRoleObj.put(Constants.SCOPE, invalidScopeJson);
-        when(localCassandraOperation.getRecordsByPropertiesByKey(anyString(), anyString(), anyMap(), anyList(), anyString()))
+        when(localCassandraOperation.getRecordsByPropertiesByKey(anyString(), anyString(), anyMap(), anyList(),
+                anyString()))
                 .thenReturn(List.of(userRoleObj));
 
         List<String> roles = localService.getUserRoles(userId, rootOrgId);
@@ -2936,9 +3034,11 @@ class ProfileServiceImplTest {
 
     @Test
     void getUserRoles_returnsDistinctRoles() {
-        ProfileServiceImpl localService = spy(new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null));
+        ProfileServiceImpl localService = spy(
+                new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null));
         CassandraOperation localCassandraOperation = mock(CassandraOperation.class);
         ReflectionTestUtils.setField(localService, "cassandraOperation", localCassandraOperation);
+        ReflectionTestUtils.setField(localService, "cacheService", mock(CacheService.class));
         ObjectMapper mapper = new ObjectMapper();
         ReflectionTestUtils.setField(localService, "mapper", mapper);
 
@@ -2950,18 +3050,19 @@ class ProfileServiceImplTest {
         Map<String, Object> userRoleObj2 = new HashMap<>();
         userRoleObj2.put(Constants.ROLE, "admin");
         userRoleObj2.put(Constants.SCOPE, List.of(Map.of(Constants.ORGANISATION_ID, rootOrgId)));
-        when(localCassandraOperation.getRecordsByPropertiesByKey(anyString(), anyString(), anyMap(), anyList(), anyString()))
+        when(localCassandraOperation.getRecordsByPropertiesByKey(anyString(), anyString(), anyMap(), anyList(),
+                anyString()))
                 .thenReturn(List.of(userRoleObj1, userRoleObj2));
 
         List<String> roles = localService.getUserRoles(userId, rootOrgId);
         assertEquals(List.of("admin"), roles);
     }
+
     @Test
     void updateAdditionalFields_returnsUnauthorized_whenAuthTokenBlank() {
-        ApiResponse response = profileService.updateAdditionalFields(Map.of(), "orgId","");
+        ApiResponse response = profileService.updateAdditionalFields(Map.of(), "orgId", "");
         assertEquals(HttpStatus.UNAUTHORIZED, response.getResponseCode());
     }
-
 
     @Test
     void updateAdditionalFields_returnsBadRequest_whenValidationFails() {
@@ -2969,7 +3070,7 @@ class ProfileServiceImplTest {
         when(accessTokenValidator.fetchUserIdFromAccessToken("token")).thenReturn("user1");
         String result = ReflectionTestUtils.invokeMethod(profileService, "validateAdditionalFieldsRequest", req);
         assertEquals("Failed Due To Missing Params - [userId, organisationId, customFieldValues].", result);
-        ApiResponse response = profileService.updateAdditionalFields(req, "orgIdtest","token");
+        ApiResponse response = profileService.updateAdditionalFields(req, "orgIdtest", "token");
         assertEquals(HttpStatus.BAD_REQUEST, response.getResponseCode());
     }
 
@@ -2979,23 +3080,20 @@ class ProfileServiceImplTest {
         Map<String, Object> req = Map.of(
                 Constants.USER_ID, "user1",
                 Constants.ORGANISATION_ID, "org1",
-                Constants.CUSTOM_FIELD_VALUES, List.of(Map.of())
-        );
-        ApiResponse response = profileService.updateAdditionalFields(req, "orgIdtest","token");
+                Constants.CUSTOM_FIELD_VALUES, List.of(Map.of()));
+        ApiResponse response = profileService.updateAdditionalFields(req, "orgIdtest", "token");
         assertEquals(HttpStatus.BAD_REQUEST, response.getResponseCode());
     }
-
 
     @Test
     void updateAdditionalFields_returnsUnauthorized_whenUserIdMismatch() {
         Map<String, Object> req = Map.of(
                 Constants.USER_ID, "userY",
                 Constants.ORGANISATION_ID, "org1",
-                Constants.CUSTOM_FIELD_VALUES, List.of()
-        );
+                Constants.CUSTOM_FIELD_VALUES, List.of());
         when(accessTokenValidator.fetchUserIdFromAccessToken("token")).thenReturn("userX");
         ReflectionTestUtils.setField(profileService, "accessTokenValidator", accessTokenValidator);
-        ApiResponse response = profileService.updateAdditionalFields(req,"orgIdtest", "token");
+        ApiResponse response = profileService.updateAdditionalFields(req, "orgIdtest", "token");
         assertEquals(HttpStatus.BAD_REQUEST, response.getResponseCode());
     }
 
@@ -3009,9 +3107,7 @@ class ProfileServiceImplTest {
                         Constants.CUSTOM_FIELD_ID, "cf1",
                         Constants.FIELD_TYPE, Constants.TEXT,
                         Constants.ATTRIBUTE_NAME, "attr",
-                        Constants.VALUE, "val"
-                ))
-        );
+                        Constants.VALUE, "val")));
         CustomFieldEntity entity = mock(CustomFieldEntity.class);
         lenient().when(entity.getIsActive()).thenReturn(true);
         ObjectNode data = new ObjectMapper().createObjectNode();
@@ -3023,7 +3119,7 @@ class ProfileServiceImplTest {
         EsUtilServiceImpl localEsUtilService = mock(EsUtilServiceImpl.class);
         ReflectionTestUtils.setField(profileService, "esUtilService", localEsUtilService);
         lenient().when(localEsUtilService.updateUserOrgCustomFields(any(), any(), any())).thenReturn(false);
-        ApiResponse response = profileService.updateAdditionalFields(req, "org1","token");
+        ApiResponse response = profileService.updateAdditionalFields(req, "org1", "token");
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getResponseCode());
     }
 
@@ -3045,7 +3141,7 @@ class ProfileServiceImplTest {
                 .thenReturn(userID);
 
         when(serverProperties.getContextType())
-                .thenReturn(new String[]{Constants.EDUCATIONAL_QUALIFICATIONS});
+                .thenReturn(new String[] { Constants.EDUCATIONAL_QUALIFICATIONS });
 
         when(serverProperties.getEducationalQualificationMandatoryFields())
                 .thenReturn("degree,institutionName");
@@ -3083,7 +3179,7 @@ class ProfileServiceImplTest {
         request.put(Constants.REQUEST, requestMap);
 
         when(accessTokenValidator.fetchUserIdFromAccessToken(token)).thenReturn(userID);
-        when(serverProperties.getContextType()).thenReturn(new String[]{Constants.EDUCATIONAL_QUALIFICATIONS});
+        when(serverProperties.getContextType()).thenReturn(new String[] { Constants.EDUCATIONAL_QUALIFICATIONS });
         when(serverProperties.getEducationalQualificationMandatoryFields()).thenReturn("degree,institutionName");
         when(serverProperties.getDegreeNameRegex()).thenReturn("^[\\p{L}\\p{N}\\s.,'&()/-]+$");
         lenient().when(serverProperties.getInstituteNameRegex()).thenReturn("^[\\p{L}\\p{N}\\s.,'&()/-]+$");
@@ -3109,7 +3205,7 @@ class ProfileServiceImplTest {
         request.put(Constants.REQUEST, requestMap);
 
         when(accessTokenValidator.fetchUserIdFromAccessToken(token)).thenReturn(userID);
-        when(serverProperties.getContextType()).thenReturn(new String[]{Constants.EDUCATIONAL_QUALIFICATIONS});
+        when(serverProperties.getContextType()).thenReturn(new String[] { Constants.EDUCATIONAL_QUALIFICATIONS });
         when(serverProperties.getEducationalQualificationMandatoryFields()).thenReturn("degree,institutionName");
         lenient().when(serverProperties.getDegreeNameRegex()).thenReturn("^[\\p{L}\\p{N}\\s.,'&()/-]+$");
         when(serverProperties.getInstituteNameRegex()).thenReturn("^[\\p{L}\\p{N}\\s.,'&()/-]+$");
@@ -3136,7 +3232,7 @@ class ProfileServiceImplTest {
         request.put(Constants.REQUEST, requestMap);
 
         when(accessTokenValidator.fetchUserIdFromAccessToken(token)).thenReturn(userID);
-        when(serverProperties.getContextType()).thenReturn(new String[]{Constants.EDUCATIONAL_QUALIFICATIONS});
+        when(serverProperties.getContextType()).thenReturn(new String[] { Constants.EDUCATIONAL_QUALIFICATIONS });
         when(serverProperties.getEducationalQualificationMandatoryFields()).thenReturn("degree,institutionName");
         lenient().when(serverProperties.getDegreeNameRegex()).thenReturn("^[\\p{L}\\p{N}\\s.,'&()/-]+$");
         lenient().when(serverProperties.getInstituteNameRegex()).thenReturn("^[\\p{L}\\p{N}\\s.,'&()/-]+$");
@@ -3164,7 +3260,7 @@ class ProfileServiceImplTest {
         request.put(Constants.REQUEST, requestMap);
 
         when(accessTokenValidator.fetchUserIdFromAccessToken(token)).thenReturn(userID);
-        when(serverProperties.getContextType()).thenReturn(new String[]{Constants.EDUCATIONAL_QUALIFICATIONS});
+        when(serverProperties.getContextType()).thenReturn(new String[] { Constants.EDUCATIONAL_QUALIFICATIONS });
         when(serverProperties.getEducationalQualificationMandatoryFields()).thenReturn("degree,institutionName");
         when(serverProperties.getDegreeNameRegex()).thenReturn("^[\\p{L}\\p{N}\\s.,'&()/-]+$");
         when(serverProperties.getInstituteNameRegex()).thenReturn("^[\\p{L}\\p{N}\\s.,'&()/-]+$");
@@ -3218,7 +3314,7 @@ class ProfileServiceImplTest {
         when(serverProperties.getDegreeNameRegex()).thenReturn("^[a-zA-Z.]+$");
         when(serverProperties.getUuidRegex())
                 .thenReturn("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
-        when(serverProperties.getContextType()).thenReturn(new String[]{Constants.EDUCATIONAL_QUALIFICATIONS});
+        when(serverProperties.getContextType()).thenReturn(new String[] { Constants.EDUCATIONAL_QUALIFICATIONS });
         when(cassandraOperation.getRecordsByPropertiesByKey(anyString(), anyString(), anyMap(), isNull(), isNull()))
                 .thenReturn(List.of(Map.of(Constants.CONTEXT_DATA, "[]")));
         when(projectUtil.parseListOfMap(anyString()))
@@ -3254,7 +3350,7 @@ class ProfileServiceImplTest {
         request.put(Constants.REQUEST, requestData);
 
         when(accessTokenValidator.fetchUserIdFromAccessToken(token)).thenReturn(userID);
-        when(serverProperties.getContextType()).thenReturn(new String[]{Constants.ACHIEVEMENTS});
+        when(serverProperties.getContextType()).thenReturn(new String[] { Constants.ACHIEVEMENTS });
         when(cassandraOperation.getRecordsByPropertiesByKey(anyString(), anyString(), anyMap(), isNull(), isNull()))
                 .thenReturn(List.of(Map.of(Constants.CONTEXT_DATA, "[]")));
         when(projectUtil.parseListOfMap(anyString()))
@@ -3306,7 +3402,8 @@ class ProfileServiceImplTest {
         when(cacheService.getCache(anyString())).thenReturn(null);
         doReturn(Collections.emptyMap()).when(profileService).readUserDataFromDB(eq(userID), isNull());
 
-        try (MockedStatic<com.igot.cb.util.UserUtility> mockedUtility = Mockito.mockStatic(com.igot.cb.util.UserUtility.class)) {
+        try (MockedStatic<com.igot.cb.util.UserUtility> mockedUtility = Mockito
+                .mockStatic(com.igot.cb.util.UserUtility.class)) {
             mockedUtility.when(() -> com.igot.cb.util.UserUtility.decryptSpecificUserData(anyMap(), anyList()))
                     .then(inv -> null);
             ApiResponse response = profileService.getBasicProfile("", token, true);
@@ -3376,7 +3473,8 @@ class ProfileServiceImplTest {
         parsed.put("drop", 2);
         when(projectUtil.parseMap("{\"keep\":1,\"drop\":2}")).thenReturn(parsed);
 
-        Map<String, Map<String, Object>> result = profileService.getCourseMetadataBatched(courseIds, 10, List.of("keep"));
+        Map<String, Map<String, Object>> result = profileService.getCourseMetadataBatched(courseIds, 10,
+                List.of("keep"));
 
         assertEquals(Map.of("keep", 1), result.get("c4"));
     }
@@ -3388,7 +3486,8 @@ class ProfileServiceImplTest {
         Map<String, Object> parsed = new HashMap<>(Map.of("drop", 2));
         when(projectUtil.parseMap("{\"drop\":2}")).thenReturn(parsed);
 
-        Map<String, Map<String, Object>> result = profileService.getCourseMetadataBatched(courseIds, 10, List.of("keep"));
+        Map<String, Map<String, Object>> result = profileService.getCourseMetadataBatched(courseIds, 10,
+                List.of("keep"));
 
         assertFalse(result.containsKey("c5"));
     }
@@ -3413,8 +3512,7 @@ class ProfileServiceImplTest {
 
         Map<String, Object> fullMap = Map.of("contextA", Map.of(
                 "count", 4,
-                "data", List.of(Map.of("a", 1), Map.of("b", 2), Map.of("c", 3), Map.of("d", 4))
-        ));
+                "data", List.of(Map.of("a", 1), Map.of("b", 2), Map.of("c", 3), Map.of("d", 4))));
         when(objectMapper.readValue(cachedJson, Map.class)).thenReturn(fullMap);
 
         ApiResponse response = profileService.getExtendedProfileSummary(userID, token);
@@ -3491,7 +3589,8 @@ class ProfileServiceImplTest {
         Map<String, Object> profileData = new HashMap<>();
         profileData.put(Constants.PROFILE_DETAILS, details);
 
-        Method method = ProfileServiceImpl.class.getDeclaredMethod("calculateProfileCompletionPercentage", Map.class, String.class, String.class);
+        Method method = ProfileServiceImpl.class.getDeclaredMethod("calculateProfileCompletionPercentage", Map.class,
+                String.class, String.class);
         method.setAccessible(true);
         Double result = (Double) method.invoke(profileService, profileData, "u1", "t1");
 
@@ -3506,7 +3605,8 @@ class ProfileServiceImplTest {
 
         Map<String, Object> profileData = new HashMap<>();
 
-        Method method = ProfileServiceImpl.class.getDeclaredMethod("calculateProfileCompletionPercentage", Map.class, String.class, String.class);
+        Method method = ProfileServiceImpl.class.getDeclaredMethod("calculateProfileCompletionPercentage", Map.class,
+                String.class, String.class);
         method.setAccessible(true);
         Double result = (Double) method.invoke(profileService, profileData, "u1", "t1");
 
@@ -3535,15 +3635,15 @@ class ProfileServiceImplTest {
         Map<String, Object> req = Map.of(
                 Constants.USER_ID, "user1",
                 Constants.ORGANISATION_ID, "org1",
-                Constants.CUSTOM_FIELD_VALUES, List.of(field)
-        );
+                Constants.CUSTOM_FIELD_VALUES, List.of(field));
 
         when(cassandraOperation.getRecordsByPropertiesByKey(anyString(), anyString(), anyMap(), isNull(), isNull()))
                 .thenReturn(new ArrayList<>());
         try {
             lenient().when(objectMapper.writeValueAsString(any())).thenReturn("[]");
         } catch (Exception ignored) {
-            // JsonProcessingException declared by the mocked method signature; stubbing never throws it.
+            // JsonProcessingException declared by the mocked method signature; stubbing
+            // never throws it.
         }
         ApiResponse mockInsertResponse = new ApiResponse();
         mockInsertResponse.put(Constants.RESPONSE, Constants.SUCCESS);
@@ -3578,8 +3678,7 @@ class ProfileServiceImplTest {
         Map<String, Object> req = Map.of(
                 Constants.USER_ID, "user1",
                 Constants.ORGANISATION_ID, "org1",
-                Constants.CUSTOM_FIELD_VALUES, List.of(field)
-        );
+                Constants.CUSTOM_FIELD_VALUES, List.of(field));
 
         ApiResponse response = profileService.updateAdditionalFields(req, "org1", "token");
 
@@ -3609,8 +3708,7 @@ class ProfileServiceImplTest {
         Map<String, Object> req = Map.of(
                 Constants.USER_ID, "user1",
                 Constants.ORGANISATION_ID, "org1",
-                Constants.CUSTOM_FIELD_VALUES, List.of(field)
-        );
+                Constants.CUSTOM_FIELD_VALUES, List.of(field));
 
         ApiResponse response = profileService.updateAdditionalFields(req, "org2", "token");
 
@@ -3649,8 +3747,7 @@ class ProfileServiceImplTest {
         Map<String, Object> request = Map.of(
                 Constants.USER_ID_RQST, "u1",
                 Constants.ORGANISATION_ID, "org1",
-                Constants.CUSTOM_FIELD_VALUES, List.of(field)
-        );
+                Constants.CUSTOM_FIELD_VALUES, List.of(field));
         String result = ReflectionTestUtils.invokeMethod(profileService, "validateAdditionalFieldsRequest", request);
         assertTrue(result.contains("must have a type"));
     }
@@ -3707,7 +3804,7 @@ class ProfileServiceImplTest {
         request.put(Constants.REQUEST, requestData);
 
         when(accessTokenValidator.fetchUserIdFromAccessToken(userToken)).thenReturn(userID);
-        when(serverProperties.getContextType()).thenReturn(new String[]{Constants.SERVICE_HISTORY});
+        when(serverProperties.getContextType()).thenReturn(new String[] { Constants.SERVICE_HISTORY });
         when(serverProperties.getEducationalQualificationMandatoryFields()).thenReturn("");
         when(serverProperties.getAchievementsMandatoryFields()).thenReturn("");
         when(serverProperties.getServiceHistoryMandatoryFields()).thenReturn("");
@@ -3752,7 +3849,7 @@ class ProfileServiceImplTest {
         List<Map<String, Object>> existingList = new ArrayList<>(List.of(existing0, existing2));
 
         when(accessTokenValidator.fetchUserIdFromAccessToken(userToken)).thenReturn(userID);
-        when(serverProperties.getContextType()).thenReturn(new String[]{Constants.SERVICE_HISTORY});
+        when(serverProperties.getContextType()).thenReturn(new String[] { Constants.SERVICE_HISTORY });
         when(serverProperties.getEducationalQualificationMandatoryFields()).thenReturn("");
         when(serverProperties.getAchievementsMandatoryFields()).thenReturn("");
         when(serverProperties.getServiceHistoryMandatoryFields()).thenReturn("");
@@ -3795,7 +3892,7 @@ class ProfileServiceImplTest {
         List<Map<String, Object>> existingList = new ArrayList<>(List.of(legacyEntry));
 
         when(accessTokenValidator.fetchUserIdFromAccessToken(userToken)).thenReturn(userID);
-        when(serverProperties.getContextType()).thenReturn(new String[]{Constants.SERVICE_HISTORY});
+        when(serverProperties.getContextType()).thenReturn(new String[] { Constants.SERVICE_HISTORY });
         when(serverProperties.getEducationalQualificationMandatoryFields()).thenReturn("");
         when(serverProperties.getAchievementsMandatoryFields()).thenReturn("");
         when(serverProperties.getServiceHistoryMandatoryFields()).thenReturn("");
@@ -3821,15 +3918,18 @@ class ProfileServiceImplTest {
 
     @Test
     void parseServiceHistoryIndex_nullValue_returnsNegativeOne() {
-        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
-        Integer result = ReflectionTestUtils.invokeMethod(localService, "parseServiceHistoryIndex", new Object[]{null});
+        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
+        Integer result = ReflectionTestUtils.invokeMethod(localService, "parseServiceHistoryIndex",
+                new Object[] { null });
         assertNotNull(result);
         assertEquals(-1, result.intValue());
     }
 
     @Test
     void parseServiceHistoryIndex_blankString_returnsNegativeOne() {
-        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         Integer result = ReflectionTestUtils.invokeMethod(localService, "parseServiceHistoryIndex", "   ");
         assertNotNull(result);
         assertEquals(-1, result.intValue());
@@ -3837,7 +3937,8 @@ class ProfileServiceImplTest {
 
     @Test
     void parseServiceHistoryIndex_invalidString_returnsNegativeOne() {
-        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         Integer result = ReflectionTestUtils.invokeMethod(localService, "parseServiceHistoryIndex", "not-a-number");
         assertNotNull(result);
         assertEquals(-1, result.intValue());
@@ -3845,7 +3946,8 @@ class ProfileServiceImplTest {
 
     @Test
     void parseServiceHistoryIndex_numberValue_returnsIntValue() {
-        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         Integer result = ReflectionTestUtils.invokeMethod(localService, "parseServiceHistoryIndex", 7L);
         assertNotNull(result);
         assertEquals(7, result.intValue());
@@ -3853,7 +3955,8 @@ class ProfileServiceImplTest {
 
     @Test
     void assignNextServiceHistoryIndexes_emptyNewEntries_noOp() {
-        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         List<Map<String, Object>> existing = new ArrayList<>();
         List<Map<String, Object>> newEntries = new ArrayList<>();
         ReflectionTestUtils.invokeMethod(localService, "assignNextServiceHistoryIndexes", existing, newEntries);
@@ -3862,7 +3965,8 @@ class ProfileServiceImplTest {
 
     @Test
     void assignNextServiceHistoryIndexes_nullExisting_startsAtZero() {
-        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null, null);
+        ProfileServiceImpl localService = new ProfileServiceImpl(null, null, null, null, null, null, null, null, null,
+                null);
         Map<String, Object> entry = new HashMap<>();
         entry.put("orgName", "OrgA");
         List<Map<String, Object>> newEntries = new ArrayList<>(List.of(entry));

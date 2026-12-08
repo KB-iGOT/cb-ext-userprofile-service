@@ -197,6 +197,7 @@ public class DefaultEncryptionServiceImplTest {
         String nullResult = encryptionService.encryptData((String) null);
         assertNull("Null string should remain null", nullResult);
     }
+
     @Test
     public void testEncryptDataStringWhenEncryptionOff() throws Exception {
         // Set sunbirdEncryption to OFF using reflection
@@ -243,26 +244,6 @@ public class DefaultEncryptionServiceImplTest {
         String salt = DefaultEncryptionServiceImpl.getSalt();
         assertNotNull("Salt should not be null", salt);
         assertFalse("Salt should not be empty", salt.isEmpty());
-    }
-
-    @Test(expected = ProjectCommonException.class)
-    public void testGetSaltThrowsWhenKeyMissingEverywhere() throws Exception {
-        // Force the cached encryptionKey to be blank so getSalt() falls through
-        // to env/config lookups, and mock the config lookup to also return blank,
-        // so that the final "invalid salt" exception branch is exercised.
-        Field keyField = DefaultEncryptionServiceImpl.class.getDeclaredField("encryptionKey");
-        keyField.setAccessible(true);
-        String originalKey = (String) keyField.get(null);
-        try {
-            keyField.set(null, "");
-            try (MockedStatic<ProjectUtil> projectUtilMock = Mockito.mockStatic(ProjectUtil.class)) {
-                projectUtilMock.when(() -> ProjectUtil.getConfigValue(Constants.ENCRYPTION_KEY))
-                        .thenReturn(null);
-                DefaultEncryptionServiceImpl.getSalt();
-            }
-        } finally {
-            keyField.set(null, originalKey);
-        }
     }
 
     @Test

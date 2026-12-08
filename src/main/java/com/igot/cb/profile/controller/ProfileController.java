@@ -142,6 +142,12 @@ public class ProfileController {
         return getExtendedProfileSummaryForNgo(authToken);
     }
 
+    @GetMapping("/v2/admin/extended/all/{userId}")
+    public ResponseEntity<Object> getExtendedProfileSummaryForAdmin(@PathVariable(Constants.USER_ID_RQST) String userId) {
+        ApiResponse response = profileService.getExtendedProfileSummaryForAdmin(userId);
+        return new ResponseEntity<>(response, HttpStatus.valueOf(response.getResponseCode().value()));
+    }
+
     @GetMapping("/v2/getAdditionalFields")
     public ResponseEntity<Object> getAdditionalFieldsByOrgForUser(
             @RequestHeader(Constants.X_AUTH_USER_ORG_ID)String userOrgId,
